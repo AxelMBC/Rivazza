@@ -6,11 +6,14 @@ import { sizeToDevice } from "../../lib/canvas";
 const INITIAL_OUTER_RING_G = 2;
 const MAX_OUTER_RING_G = 5;
 const RING_HEADROOM_G = 0.5;
+const RING_INSET_PX = 6;
 
 export const GForceMeter = ({
   historyRef,
+  children,
 }: {
   historyRef: React.RefObject<InputSample[]>;
+  children?: React.ReactNode;
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -64,7 +67,7 @@ export const GForceMeter = ({
 
       const cx = width / 2;
       const cy = height / 2;
-      const radius = Math.min(width, height) / 2 - 6;
+      const radius = Math.min(width, height) / 2 - RING_INSET_PX;
 
       ctx.strokeStyle = "rgba(255, 255, 255, 0.07)";
       ctx.lineWidth = 1;
@@ -121,7 +124,12 @@ export const GForceMeter = ({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <p className="text-xs tracking-wide text-ink-muted uppercase">G-force</p>
-      <canvas ref={canvasRef} className="mt-2 min-h-0 w-full flex-1" />
+      <div className="relative mt-2 min-h-0 flex-1">
+        <div className="absolute" style={{ inset: RING_INSET_PX }}>
+          {children}
+        </div>
+        <canvas ref={canvasRef} className="absolute inset-0 size-full" />
+      </div>
     </div>
   );
 };

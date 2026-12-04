@@ -9,11 +9,9 @@ import {
 import { speedScale } from "../../lib/speedScale";
 
 import { AnalogGauge } from "./AnalogGauge";
-import { CarSlipGlyph } from "./CarSlipGlyph";
 import { PedalLamp } from "./PedalLamp";
 import { TyreOverlay } from "./TyreOverlay";
 import { useFitScale } from "./useFitScale";
-import { useWheelSlipLamps } from "./useWheelSlipLamps";
 
 const RPM_MAX = 10000;
 const REDLINE_FROM_RPM = 8500;
@@ -55,7 +53,6 @@ export const InstrumentCluster = ({
   const speed = speedScale(session.topSpeedKmh);
 
   const [tyresOpen, setTyresOpen] = useState(false);
-  const slipLamps = useWheelSlipLamps(telemetry);
   const { boxRef, contentRef, scale } = useFitScale();
 
   return (
@@ -138,7 +135,6 @@ export const InstrumentCluster = ({
                 input={telemetry?.gas ?? 0}
                 fillClass="bg-good"
               />
-              <CarSlipGlyph lamps={slipLamps} slip={telemetry?.tyreSlip} />
               <PedalLamp
                 label="BRK"
                 input={telemetry?.brake ?? 0}

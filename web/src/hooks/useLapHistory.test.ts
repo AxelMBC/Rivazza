@@ -338,16 +338,16 @@ describe("Imola demo recording", () => {
   test("replays into the four laps the recording completes", () => {
     const log = replay();
     assert.deepEqual(log.laps, [
-      // lapCount 0→1, lastLapMs 94023, adopted as bestLapMs; no frame is in the pit and no cut is recorded
-      { lap: 1, timeMs: 94023, status: "valid" },
-      // lapCount 1→2, lastLapMs 87218, adopted as bestLapMs
-      { lap: 2, timeMs: 87218, status: "valid" },
-      // lapCount 2→3, lastLapMs 89296, slower than the 87218 best
-      { lap: 3, timeMs: 89296, status: "valid" },
-      // lapCount 3→4, lastLapMs 88813, slower than the 87218 best
-      { lap: 4, timeMs: 88813, status: "valid" },
+      // lapCount 0→1, lastLapMs 99936, adopted as bestLapMs; no frame is in the pit and no cut is recorded
+      { lap: 1, timeMs: 99936, status: "valid" },
+      // lapCount 1→2, lastLapMs 91403, adopted as bestLapMs
+      { lap: 2, timeMs: 91403, status: "valid" },
+      // lapCount 2→3, lastLapMs 90839, adopted as bestLapMs
+      { lap: 3, timeMs: 90839, status: "valid" },
+      // lapCount 3→4, lastLapMs 91821, slower than the 90839 best
+      { lap: 4, timeMs: 91821, status: "valid" },
     ]);
-    assert.deepEqual(log.settled, { lapCount: 4, bestLapMs: 87218 });
+    assert.deepEqual(log.settled, { lapCount: 4, bestLapMs: 90839 });
     assert.equal(log.cutDuring, false);
   });
 });

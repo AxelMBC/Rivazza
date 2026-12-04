@@ -1,7 +1,7 @@
 import type { TelemetryFrame } from "@rivazza/protocol";
 import { useState } from "react";
 
-import { SLIP_OFF, SLIP_ON } from "./constants";
+import { SLIP_OFF, SLIP_ON } from "../../lib/wheelSlip";
 
 type WheelLamps = readonly boolean[];
 

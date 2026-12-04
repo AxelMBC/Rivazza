@@ -34,6 +34,7 @@ const CAR_INFO = {
   steerAngle: 72,
   gear: 76,
   ndSlip: 164,
+  wheelLoad: 180,
   normalizedPos: 308,
   x: 316,
   y: 320,
@@ -50,6 +51,10 @@ const SLIP_PEAK = 4;
 const SLIP_BASELINE = 0.2;
 const REAR_WHEELS = [2, 3];
 const FRONT_WHEELS = [0, 1];
+const STATIC_LOAD_N = 2500;
+const LONGITUDINAL_TRANSFER_N = 1200;
+const LATERAL_TRANSFER_N = 1000;
+const FULL_LOCK_DEG = 90;
 const GAME_EVENT_EVERY_S = 60;
 const GAME_EVENT_S = 6;
 const REPLAY_REWIND_S = 20;
@@ -112,6 +117,22 @@ const slipFor = (seconds) => {
   return [0, 1, 2, 3].map((i) => SLIP_BASELINE + (slipping && wheels.includes(i) ? rise : 0));
 };
 
+// Wheel order FL, FR, RL, RR; positive steerAngle steers right, loading the left wheels.
+const wheelLoadFor = (gas, brake, steerAngle) => {
+  const forward = LONGITUDINAL_TRANSFER_N * (brake - gas);
+  const toLeft = LATERAL_TRANSFER_N * Math.max(-1, Math.min(1, steerAngle / FULL_LOCK_DEG));
+  const load = [
+    STATIC_LOAD_N + forward + toLeft,
+    STATIC_LOAD_N + forward - toLeft,
+    STATIC_LOAD_N - forward + toLeft,
+    STATIC_LOAD_N - forward - toLeft,
+  ];
+  const total = 4 * STATIC_LOAD_N;
+  const clamped = load.map((l) => Math.max(0, l));
+  const sum = clamped.reduce((a, l) => a + l, 0);
+  return clamped.map((l) => (l * total) / sum);
+};
+
 const startedAt = Date.now();
 const gameModeAt = (now) => {
   const sinceStart = (now - startedAt) / 1000;
@@ -159,12 +180,16 @@ const carInfo = () => {
   b.writeInt32LE(83456, CAR_INFO.lastLapMs);
   b.writeInt32LE(81999, CAR_INFO.bestLapMs);
   b.writeInt32LE(Math.floor((at * 1000) / LAP_MS), CAR_INFO.lapCount);
-  b.writeFloatLE(0.5 + 0.5 * Math.sin(at * 2), CAR_INFO.gas);
-  b.writeFloatLE(Math.max(0, -Math.sin(at * 2)) * 0.8, CAR_INFO.brake);
+  const gas = 0.5 + 0.5 * Math.sin(at * 2);
+  const brake = Math.max(0, -Math.sin(at * 2)) * 0.8;
+  const steerAngle = 25 + 20 * Math.sin(at * 2);
+  b.writeFloatLE(gas, CAR_INFO.gas);
+  b.writeFloatLE(brake, CAR_INFO.brake);
   b.writeFloatLE(5000 + 2500 * Math.sin(at * 3), CAR_INFO.rpm);
-  b.writeFloatLE(25 + 20 * Math.sin(at * 2), CAR_INFO.steerAngle);
+  b.writeFloatLE(steerAngle, CAR_INFO.steerAngle);
   b.writeInt32LE(GEAR_THIRD, CAR_INFO.gear);
   slipFor(at).forEach((slip, i) => b.writeFloatLE(slip, CAR_INFO.ndSlip + 4 * i));
+  wheelLoadFor(gas, brake, steerAngle).forEach((load, i) => b.writeFloatLE(load, CAR_INFO.wheelLoad + 4 * i));
   b.writeFloatLE((at / 30) % 1, CAR_INFO.normalizedPos);
   b.writeFloatLE(-15.8 + 120 * Math.cos(at), CAR_INFO.x);
   b.writeFloatLE(5.0, CAR_INFO.y);
