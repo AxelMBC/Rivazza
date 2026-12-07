@@ -5,6 +5,8 @@ import {
   type SessionInfo,
 } from "@rivazza/protocol";
 
+import { readDrivingAids } from "./cfg/assistsIni.js";
+import { readInputDevice } from "./cfg/controlsIni.js";
 import { resolveCarMaxRpm, resolveCarTopSpeed } from "./content/carAssets.js";
 import {
   resolveTrackAssetsForSession,
@@ -73,6 +75,8 @@ export const createSession = (
         lanes: assets?.lanes ?? null,
         topSpeedKmh: resolveCarTopSpeed(handshake.carName),
         maxRpm: resolveCarMaxRpm(handshake.carName),
+        input: readInputDevice(),
+        aids: readDrivingAids(),
       };
       return true;
     },

@@ -17,3 +17,8 @@ needs. When the wire format changes shape, regenerate it by re-recording:
    ```
    (or omit `--duration` and stop with Ctrl-C when done).
 4. Commit the new `imola.json`.
+
+The Imola recording predates the session's `input` and `aids` fields. They were
+added to its `session` message by hand, from the driver's account of the
+settings used: a wheel, with AC's Gamer preset (its frames agree: ABS and TC
+stay enabled on an F1 car that has neither). Every other message is as recorded.

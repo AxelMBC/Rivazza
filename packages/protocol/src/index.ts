@@ -17,6 +17,25 @@ export type SessionInfo = {
   // The top rpm of the car's ui_car.json power curve. Absent on a session from a bridge or recording that predates
   // the field; read it as `null`.
   maxRpm?: number | null;
+  // Absent on a session from a bridge or recording that predates the field; read it as `null`.
+  input?: InputDevice | null;
+  // Absent on a session from a bridge or recording that predates the field; read it as `null`.
+  aids?: DrivingAids | null;
+};
+
+export type InputDevice = "wheel" | "gamepad" | "keyboard" | "mouse";
+
+// AC's ABS and traction-control modes: `factory` is the car's own electronics, `on` forces them onto any car.
+export type AidSetting = "off" | "factory" | "on";
+
+export type DrivingAids = {
+  idealLine: boolean;
+  autoShifter: boolean;
+  autoClutch: boolean;
+  autoBlip: boolean;
+  stabilityPct: number;
+  abs: AidSetting;
+  tc: AidSetting;
 };
 
 // One lane of CSP's traffic lane graph (`data/traffic.json`), as world [x, z] in metres.

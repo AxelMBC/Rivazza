@@ -1,9 +1,6 @@
-import { AC_HOST } from "../acHost.js";
+import { AC_HOST, isLoopback } from "../acHost.js";
 
 const FILE_MAP_READ = 0x0004;
-
-const isLoopback = (host: string): boolean =>
-  /^(127\.|localhost$|::1$)/i.test(host);
 
 export const SHM_STATE =
   process.platform !== "win32"

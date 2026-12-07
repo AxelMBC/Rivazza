@@ -62,7 +62,8 @@ repaint or a hover-revealed panel is a manual check, run with the procedure in
 ## Architecture
 
 `bridge/src/` is grouped by data source: `udp/` (the AC remote telemetry protocol), `shm/`
-(the shared-memory page), `content/` (the AC install on disk). `index.ts` only wires them to the
+(the shared-memory page), `content/` (the AC install on disk), `cfg/` (the player's
+`Documents\Assetto Corsa\cfg`). `index.ts` only wires them to the
 transport modules beside it. Dev tooling (`mock-ac.js`, `record.ts`) lives in `bridge/scripts/`.
 
 **Binary UDP protocol (`bridge/src/udp/parsers.ts`).** The delicate core. AC sends fixed-size
@@ -135,6 +136,15 @@ same file's `powerCurve` (→ `maxRpm`, the shift bar's scale until it learns th
 reads `topSpeedKmh` since the speedometer dial went; removing it is a pending follow-up, since it bumps
 `PROTOCOL_VERSION` and needs a demo re-record. These files routinely contain raw control characters that break `JSON.parse`,
 so both fields are regex-scanned out of the text — same garbage-tolerant philosophy as `parsers.ts`.
+
+**Player config (`bridge/src/cfg/`).** At each session start the bridge reads the input method from the
+player's `controls.ini` (→ `input` on `SessionInfo`) and the seven driving aids from `assists.ini` (→ `aids`),
+both in `<Documents>\Assetto Corsa\cfg`. Documents is the registry's `User Shell Folders` `Personal` value, so a
+OneDrive-redirected folder is found, resolved once at load in `cfg/cfgFolder.ts` (`~/Documents` when it can't be
+read). Loopback-only: with a remote `AC_HOST` (`isLoopback` in `acHost.ts`, shared with `shm/`) nothing is read and
+both fields are `null`. The wire carries the raw settings; the header's Gamer/Racer/Pro/Custom level is computed in
+the web (`SessionHeader/assistLevel.ts`), so relabelling never touches the protocol. Both describe the launch, not
+aids toggled mid-session or enforced by a server — the ABS/TC telltales show those live.
 
 **Type contract (`packages/protocol`).** The wire format is declared once, in the workspace
 package `@rivazza/protocol`, and both sides import its types with `import type`. The `BridgeMessage`
