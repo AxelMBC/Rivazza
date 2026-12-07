@@ -8,12 +8,14 @@ import {
   HOVER_GROUP_CLASS,
   isImmediateActivation,
 } from "../../lib/interaction";
-import { interpolateTimeAt, resolveReference } from "../../lib/lapAnalysis";
+import { interpolateTimeAt } from "../../lib/lapAnalysis";
 import { bestValidLapMs } from "../../lib/lapStatus";
+import type { SectorDivision } from "../../lib/sectorDivision";
 import { LapStatusChip } from "../LapStatusChip";
 
 import { displayedBestLapMs } from "./bestLap";
 import { LapListPanel } from "./LapListPanel";
+import { SectorStrip } from "./SectorStrip";
 
 const TimeTile = ({
   label,
@@ -62,6 +64,9 @@ const liveDeltaMs = (
 export const LapTimes = ({
   telemetry,
   lapsRef,
+  reference,
+  division,
+  currentRef,
   recordingsRef,
   currentLapInvalidRef,
   settledRef,
@@ -70,6 +75,9 @@ export const LapTimes = ({
 }: {
   telemetry: TelemetryFrame | null;
   lapsRef: React.RefObject<LapRecord[]>;
+  reference: LapRecording | null;
+  division: SectorDivision;
+  currentRef: React.RefObject<LapRecording>;
   recordingsRef: React.RefObject<LapRecording[]>;
   currentLapInvalidRef: React.RefObject<boolean>;
   settledRef: React.RefObject<SettledLapLog>;
@@ -78,15 +86,21 @@ export const LapTimes = ({
 }) => {
   const laps = lapsRef.current;
   const bestLapMs = displayedBestLapMs(telemetry, laps, settledRef.current);
-  const deltaMs = liveDeltaMs(
-    telemetry,
-    resolveReference(recordingsRef.current, laps),
-  );
+  const deltaMs = liveDeltaMs(telemetry, reference);
 
   const [listOpen, setListOpen] = useState(false);
 
   return (
     <section className={`grid grid-cols-2 gap-2 ${className}`}>
+      <SectorStrip
+        division={division}
+        reference={reference}
+        currentRef={currentRef}
+        recordingsRef={recordingsRef}
+        pos={telemetry?.normalizedPos ?? null}
+        className="col-span-2"
+      />
+
       <TimeTile
         label={`Lap ${telemetry ? telemetry.lapCount + 1 : "–"}`}
         value={formatLapTime(telemetry?.lapTimeMs)}

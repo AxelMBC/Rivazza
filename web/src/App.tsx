@@ -11,7 +11,7 @@ import { useLapHistory } from "./hooks/useLapHistory";
 import { useLapRecordings } from "./hooks/useLapRecordings";
 import { useTelemetry, type ConnectionStatus } from "./hooks/useTelemetry";
 import { IS_DEMO } from "./lib/demo";
-import type { ScrubPoint } from "./lib/lapAnalysis";
+import { resolveReference, type ScrubPoint } from "./lib/lapAnalysis";
 import { sessionDivision } from "./lib/sectorDivision";
 
 const DemoLoadingScreen = () => (
@@ -84,10 +84,15 @@ const App = () => {
     currentLapInvalidRef,
     settledRef,
   } = useLapHistory(telemetry, cutsRef, cutSeq);
-  const { recordingsRef, version: recVersion } = useLapRecordings(
-    subscribeFrame,
-    session,
-    lapHistoryRef,
+  const {
+    recordingsRef,
+    currentRef,
+    version: recVersion,
+  } = useLapRecordings(subscribeFrame, session, lapHistoryRef);
+
+  const reference = resolveReference(
+    recordingsRef.current,
+    lapHistoryRef.current,
   );
 
   return (
@@ -100,6 +105,8 @@ const App = () => {
             <InstrumentCluster
               telemetry={telemetry}
               session={session}
+              subscribeFrame={subscribeFrame}
+              reference={reference}
               className="lg:col-start-1 lg:row-start-1"
             />
 
@@ -122,6 +129,9 @@ const App = () => {
           <LapTimes
             telemetry={telemetry}
             lapsRef={lapHistoryRef}
+            reference={reference}
+            division={division}
+            currentRef={currentRef}
             recordingsRef={recordingsRef}
             currentLapInvalidRef={currentLapInvalidRef}
             settledRef={settledRef}

@@ -130,9 +130,11 @@ driven line. The AC install itself is resolved once in `content/acPath.ts` (`AC_
 the Steam library configs), shared by the track and car modules.
 
 **Car assets (`bridge/src/content/carAssets.ts`).** Resolves the car's advertised top speed from
-`content/cars/<car>/ui/ui_car.json` (→ `topSpeedKmh` on `SessionInfo`, used to scale the
-speedometer dial). These files routinely contain raw control characters that break `JSON.parse`,
-so the field is regex-scanned out of the text — same garbage-tolerant philosophy as `parsers.ts`.
+`content/cars/<car>/ui/ui_car.json` (→ `topSpeedKmh` on `SessionInfo`), and the top of its rev range from the
+same file's `powerCurve` (→ `maxRpm`, the shift bar's scale until it learns the car's shift point). The web no longer
+reads `topSpeedKmh` since the speedometer dial went; removing it is a pending follow-up, since it bumps
+`PROTOCOL_VERSION` and needs a demo re-record. These files routinely contain raw control characters that break `JSON.parse`,
+so both fields are regex-scanned out of the text — same garbage-tolerant philosophy as `parsers.ts`.
 
 **Type contract (`packages/protocol`).** The wire format is declared once, in the workspace
 package `@rivazza/protocol`, and both sides import its types with `import type`. The `BridgeMessage`

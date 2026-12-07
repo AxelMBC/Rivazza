@@ -16,6 +16,19 @@
   --color-redline: #ff2d2d;
   --color-coast: #fab219;
   --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* 2.5 cycles per second: under the three-flashes-per-second limit. */
+  --animate-shift-flash: shift-flash 400ms ease-in-out infinite;
+
+  @keyframes shift-flash {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.35;
+    }
+  }
 }
 
 html,

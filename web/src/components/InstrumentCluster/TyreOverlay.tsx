@@ -21,28 +21,28 @@ export const TyreOverlay = ({
     }`}
   >
     <div>
-      <p className="mb-2 text-center text-xs tracking-wide text-ink-muted uppercase">
+      <p className="mb-1 text-center text-xs tracking-wide text-ink-muted uppercase">
         Tyres · slip / load
       </p>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-1">
         {WHEEL_LABELS.map((label, i) => (
           <div
             key={label}
-            className="w-28 rounded-lg border border-edge bg-surface px-3 py-2"
+            className="flex items-baseline gap-2 rounded-lg border border-edge bg-surface px-2 py-1"
           >
-            <p className="text-[0.65rem] tracking-wide text-ink-muted uppercase">
+            <span className="text-xs tracking-wide text-ink-muted uppercase">
               {label}
-            </p>
-            <p
-              className={`text-lg font-semibold tabular-nums ${slipClass(
+            </span>
+            <span
+              className={`text-sm font-semibold tabular-nums ${slipClass(
                 telemetry?.tyreSlip[i] ?? 0,
               )}`}
             >
               {(telemetry?.tyreSlip[i] ?? 0).toFixed(2)}
-            </p>
-            <p className="text-xs tabular-nums text-ink-secondary">
+            </span>
+            <span className="ml-auto text-xs tabular-nums text-ink-secondary">
               {((telemetry?.wheelLoad[i] ?? 0) / 1000).toFixed(1)} kN
-            </p>
+            </span>
           </div>
         ))}
       </div>

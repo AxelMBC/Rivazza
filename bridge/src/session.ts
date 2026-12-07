@@ -5,7 +5,7 @@ import {
   type SessionInfo,
 } from "@rivazza/protocol";
 
-import { resolveCarTopSpeed } from "./content/carAssets.js";
+import { resolveCarMaxRpm, resolveCarTopSpeed } from "./content/carAssets.js";
 import {
   resolveTrackAssetsForSession,
   type ReadLayoutTokens,
@@ -72,6 +72,7 @@ export const createSession = (
         sections: assets?.sections ?? null,
         lanes: assets?.lanes ?? null,
         topSpeedKmh: resolveCarTopSpeed(handshake.carName),
+        maxRpm: resolveCarMaxRpm(handshake.carName),
       };
       return true;
     },

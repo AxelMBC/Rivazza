@@ -14,6 +14,9 @@ export type SessionInfo = {
   sections?: TrackSection[] | null;
   // Absent on a session from a bridge or recording that predates the field; read it as `null`.
   lanes?: TrafficLane[] | null;
+  // The top rpm of the car's ui_car.json power curve. Absent on a session from a bridge or recording that predates
+  // the field; read it as `null`.
+  maxRpm?: number | null;
 };
 
 // One lane of CSP's traffic lane graph (`data/traffic.json`), as world [x, z] in metres.
