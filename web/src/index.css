@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "@fontsource/fira-sans-extra-condensed/900-italic.css";
 
 @theme {
   --color-page: #0d0d0d;
@@ -9,6 +10,8 @@
   --color-hairline: #2c2c2a;
   --color-edge: rgba(255, 255, 255, 0.1);
   --color-accent: #3987e5;
+  /* Assetto Corsa's logo red, sampled from its Steam logo. */
+  --color-brand: #c52125;
   --color-good: #0ca30c;
   --color-warning: #fab219;
   --color-critical: #d03b3b;
@@ -16,6 +19,7 @@
   --color-redline: #ff2d2d;
   --color-coast: #fab219;
   --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Fira Sans Extra Condensed", system-ui, sans-serif;
 
   /* 2.5 cycles per second: under the three-flashes-per-second limit. */
   --animate-shift-flash: shift-flash 400ms ease-in-out infinite;

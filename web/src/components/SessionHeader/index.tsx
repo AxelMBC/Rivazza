@@ -31,7 +31,7 @@ const SessionTag = ({
   children: ReactNode;
 }) => (
   <span
-    className="shrink-0 rounded border border-accent/40 bg-accent/10 px-1.5 text-xs font-medium text-accent"
+    className="shrink-0 rounded border border-brand/60 bg-brand/15 px-1.5 text-xs font-medium text-ink"
     title={title}
   >
     {children}
@@ -39,21 +39,29 @@ const SessionTag = ({
 );
 
 export const SessionHeader = ({ session, status }: Props) => (
-  <header className="flex flex-col gap-2 border-b border-hairline px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-0 sm:px-6 sm:py-4">
-    <div className="min-w-0">
-      <p className="text-xs font-semibold tracking-widest text-accent uppercase">
-        Assetto Corsa
-      </p>
-      <h1 className="truncate text-lg font-semibold sm:text-xl">
-        {session ? prettifyName(session.track) : "Telemetry"}
-        {session?.trackConfig && (
-          <span className="ml-2 text-sm font-normal text-ink-secondary sm:text-base">
-            {prettifyName(session.trackConfig)}
-          </span>
-        )}
-      </h1>
+  <header className="grid grid-cols-1 gap-2 border-b border-hairline px-4 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-x-4 sm:px-6 sm:py-4 xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+    <h1 className="text-center font-display font-black italic uppercase sm:col-span-2 xl:col-span-1 xl:col-start-2 xl:row-start-1">
+      <span className="flex items-center justify-center gap-3 text-xs tracking-widest text-ink-secondary">
+        <span className="h-0.5 w-8 bg-linear-to-l from-brand to-transparent" />
+        Telemetry for
+        <span className="h-0.5 w-8 bg-linear-to-r from-brand to-transparent" />
+      </span>{" "}
+      <span className="block text-3xl leading-none sm:text-4xl xl:text-5xl">
+        Assetto <span className="text-brand">Corsa</span>
+      </span>
+    </h1>
 
-      {session && (
+    {session && (
+      <div className="min-w-0 xl:col-start-1 xl:row-start-1">
+        <h2 className="truncate text-lg font-semibold sm:text-xl">
+          {prettifyName(session.track)}
+          {session.trackConfig && (
+            <span className="ml-2 text-sm font-normal text-ink-secondary sm:text-base">
+              {prettifyName(session.trackConfig)}
+            </span>
+          )}
+        </h2>
+
         <p className="mt-0.5 flex items-center gap-2 text-sm text-ink-muted">
           <span className="min-w-0 truncate">
             {prettifyName(session.car)}
@@ -68,10 +76,10 @@ export const SessionHeader = ({ session, status }: Props) => (
             </SessionTag>
           )}
         </p>
-      )}
-    </div>
+      </div>
+    )}
 
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2 sm:col-start-2 sm:justify-end xl:col-start-3 xl:row-start-1">
       {IS_DEMO ? <DemoBadge /> : <ConnectionBadge status={status} />}
       <InteractionModeBadge />
       <GitHubLink />
