@@ -99,7 +99,8 @@ clients get a `hello` (current status + session) on connect.
 only native dependency) maps AC's `Local\acpmf_physics` shared-memory page and polls it at
 ~60 Hz with offset-based Buffer reads (`packetId`@0, `speedKmh`@28, `numberOfTyresOut`@244 —
 magic numbers in the parsers.ts tradition). `numberOfTyresOut` is the game's own
-lap-invalidation counter: a `<4 → ≥4` transition across fresh `packetId`s broadcasts a
+lap-invalidation counter: like the game, more than 2 wheels out is a cut, re-armed only once the
+count is back to 0 (`stepCut`). Each cut across fresh `packetId`s broadcasts a
 `{ type: 'cut' }` message stamped with the newest UDP frame's position/lap. Gates (frozen
 `packetId`, `inPit`, speed < 10 km/h, no live session, game paused or in a replay) suppress
 pause/menu/teleport/replay noise. The same page's `heading`@208 is the car's yaw, stamped on each
