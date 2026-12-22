@@ -4,6 +4,7 @@ import { DriverInputs } from "./components/DriverInputs";
 import { InstrumentCluster } from "./components/InstrumentCluster";
 import { LapAnalysis } from "./components/LapAnalysis";
 import { LapTimes } from "./components/LapTimes";
+import { LastCorner } from "./components/LastCorner";
 import { SessionHeader } from "./components/SessionHeader";
 import { TrackMap } from "./components/TrackMap";
 import { useInputHistory } from "./hooks/useInputHistory";
@@ -100,7 +101,7 @@ const App = () => {
       <SessionHeader session={session} status={status} />
 
       {session ? (
-        <main className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-3 lg:grid lg:grid-cols-[24rem_1fr] lg:grid-rows-[auto_auto_minmax(0,1fr)_auto] lg:gap-x-4 lg:gap-y-3 lg:overflow-hidden lg:p-4">
+        <main className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-3 lg:grid lg:grid-cols-[24rem_1fr] lg:grid-rows-[auto_auto_auto_minmax(0,1fr)_auto] lg:gap-x-4 lg:gap-y-3 lg:overflow-hidden lg:p-4">
           <div className="grid h-full min-h-96 shrink-0 grid-rows-[minmax(0,1fr)_minmax(0,2fr)] gap-3 lg:contents">
             <InstrumentCluster
               telemetry={telemetry}
@@ -122,7 +123,7 @@ const App = () => {
               analysisLapRef={analysisLapRef}
               recordingsRef={recordingsRef}
               recordingsVersion={recVersion}
-              className="lg:col-start-2 lg:row-span-3 lg:row-start-1"
+              className="lg:col-start-2 lg:row-span-4 lg:row-start-1"
             />
           </div>
 
@@ -139,10 +140,19 @@ const App = () => {
             className="lg:col-start-1 lg:row-start-2"
           />
 
+          <LastCorner
+            subscribeFrame={subscribeFrame}
+            session={session}
+            reference={reference}
+            currentRef={currentRef}
+            division={division}
+            className="lg:col-start-1 lg:row-start-3"
+          />
+
           <DriverInputs
             telemetry={telemetry}
             historyRef={historyRef}
-            className="h-96 shrink-0 lg:col-start-1 lg:row-span-2 lg:row-start-3 lg:h-auto lg:min-h-0"
+            className="h-96 shrink-0 lg:col-start-1 lg:row-span-2 lg:row-start-4 lg:h-auto lg:min-h-0"
           />
 
           <LapAnalysis
@@ -152,7 +162,7 @@ const App = () => {
             division={division}
             scrubRef={scrubRef}
             analysisLapRef={analysisLapRef}
-            className="lg:col-start-2 lg:row-start-4 lg:mt-1"
+            className="lg:col-start-2 lg:row-start-5 lg:mt-1"
           />
         </main>
       ) : IS_DEMO ? (

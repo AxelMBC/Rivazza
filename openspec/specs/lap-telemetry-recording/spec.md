@@ -6,11 +6,11 @@ TBD - created by syncing change lap-telemetry-recording. Update Purpose after re
 ## Requirements
 
 ### Requirement: Full-rate per-lap telemetry capture
-The web app SHALL record a telemetry trace for every lap driven while the app is open, considering every received WebSocket telemetry frame for sampling (not the ~30 Hz throttled React state, and not a rAF loop subject to background-tab throttling). Each sample SHALL record the frame's `normalizedPos`, `lapTimeMs`, `speedKmh`, `gas`, `brake`, `gear`, `steerAngle`, and world `x`/`z`. A sample SHALL be appended only when `normalizedPos` has advanced by at least a fixed minimum step (on the order of a ten-thousandth of a lap) beyond the previous sample of that lap, so traces stay monotonic in track position and every lap's trace holds a bounded number of samples whatever the track length or lap time. The step SHALL be small enough that on a typical short circuit it is below one frame's travel at racing speed, so such traces still keep every frame.
+The web app SHALL record a telemetry trace for every lap driven while the app is open, considering every received WebSocket telemetry frame for sampling (not the ~30 Hz throttled React state, and not a rAF loop subject to background-tab throttling). Each sample SHALL record the frame's `normalizedPos`, `lapTimeMs`, `speedKmh`, `gas`, `brake`, `gear`, `steerAngle`, lateral G (`accGHorizontal`), and world `x`/`z`. A sample SHALL be appended only when `normalizedPos` has advanced by at least a fixed minimum step (on the order of a ten-thousandth of a lap) beyond the previous sample of that lap, so traces stay monotonic in track position and every lap's trace holds a bounded number of samples whatever the track length or lap time. The step SHALL be small enough that on a typical short circuit it is below one frame's travel at racing speed, so such traces still keep every frame.
 
 #### Scenario: Sample captured from a live frame
 - **WHEN** a telemetry frame arrives with `normalizedPos` at least the minimum step beyond the last recorded sample's position
-- **THEN** the in-progress lap's trace gains a sample carrying that frame's position, elapsed time, speed, throttle, brake, gear, steering angle, and world position
+- **THEN** the in-progress lap's trace gains a sample carrying that frame's position, elapsed time, speed, throttle, brake, gear, steering angle, lateral G, and world position
 
 #### Scenario: Recording continues while the browser is unfocused
 - **WHEN** the browser window is unfocused or occluded (the game has focus) while telemetry frames keep arriving

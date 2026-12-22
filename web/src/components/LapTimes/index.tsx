@@ -3,7 +3,7 @@ import { useState } from "react";
 
 import type { LapRecord, SettledLapLog } from "../../hooks/useLapHistory";
 import type { LapRecording } from "../../hooks/useLapRecordings";
-import { formatDelta, formatLapTime } from "../../lib/format";
+import { deltaTextClass, formatDelta, formatLapTime } from "../../lib/format";
 import {
   HOVER_GROUP_CLASS,
   isImmediateActivation,
@@ -109,13 +109,7 @@ export const LapTimes = ({
       <TimeTile
         label="Delta"
         value={deltaMs === null ? "--.--" : formatDelta(deltaMs)}
-        accentClass={
-          deltaMs === null
-            ? "text-ink-muted"
-            : deltaMs <= 0
-              ? "text-good"
-              : "text-warning"
-        }
+        accentClass={deltaTextClass(deltaMs)}
       />
 
       <div

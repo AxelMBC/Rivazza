@@ -2,7 +2,11 @@ import type { SessionInfo, TelemetryFrame } from "@rivazza/protocol";
 import { useEffect, useRef, useState } from "react";
 
 import { coversLap, resolveReference } from "../lib/lapAnalysis";
-import { classifyLapTransition, isLastLapFresh } from "../lib/lapTransition";
+import {
+  classifyLapTransition,
+  hasPositionWrapped,
+  isLastLapFresh,
+} from "../lib/lapTransition";
 
 import type { LapRecord } from "./useLapHistory";
 
@@ -14,6 +18,7 @@ export type LapTelemetrySample = {
   brake: number;
   gear: number;
   steerAngle: number;
+  lateralG: number;
   x: number;
   z: number;
 };
@@ -25,7 +30,7 @@ export type LapRecording = {
   samples: LapTelemetrySample[];
 };
 
-// 30 laps × 12k samples × ~9 numbers is ~20 MB worst case.
+// 30 laps × 12k samples × ~10 numbers is ~20 MB worst case.
 const MAX_RECORDED_LAPS = 30;
 // Positions only rise within a lap, so this caps every trace at 12k samples on any track:
 // ~1.7 m apart on the Nordschleife, under one 60 Hz frame of travel on a short circuit.
@@ -50,6 +55,19 @@ const freshLap = (lap: number): LapRecording => ({
   timeMs: null,
   complete: false,
   samples: [],
+});
+
+export const toSample = (frame: TelemetryFrame): LapTelemetrySample => ({
+  pos: frame.normalizedPos,
+  timeMs: frame.lapTimeMs,
+  speedKmh: frame.speedKmh,
+  gas: frame.gas,
+  brake: frame.brake,
+  gear: frame.gear,
+  steerAngle: frame.steerAngle,
+  lateralG: frame.accGHorizontal,
+  x: frame.x,
+  z: frame.z,
 });
 
 export const useLapRecordings = (
@@ -138,7 +156,8 @@ export const useLapRecordings = (
       const cur = currentRef.current;
       const lastSample = cur.samples[cur.samples.length - 1];
       const jumpedBackwardsWithoutTick =
-        lastSample !== undefined && frame.normalizedPos < lastSample.pos - 0.5;
+        lastSample !== undefined &&
+        hasPositionWrapped(lastSample.pos, frame.normalizedPos);
       if (jumpedBackwardsWithoutTick) {
         wrappedRef.current = coversLap(cur.samples) ? cur : null;
         currentRef.current = freshLap(frame.lapCount + 1);
@@ -147,17 +166,7 @@ export const useLapRecordings = (
       const samples = currentRef.current.samples;
       const last = samples[samples.length - 1];
       if (!last || frame.normalizedPos >= last.pos + MIN_POS_STEP) {
-        samples.push({
-          pos: frame.normalizedPos,
-          timeMs: frame.lapTimeMs,
-          speedKmh: frame.speedKmh,
-          gas: frame.gas,
-          brake: frame.brake,
-          gear: frame.gear,
-          steerAngle: frame.steerAngle,
-          x: frame.x,
-          z: frame.z,
-        });
+        samples.push(toSample(frame));
       }
 
       lapCountRef.current = frame.lapCount;

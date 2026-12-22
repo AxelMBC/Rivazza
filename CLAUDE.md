@@ -172,6 +172,14 @@ re-handshake — restarts are detected by the lap counter or lap clock running b
 signature declared once in `classifyLapTransition` (`web/src/lib/lapTransition.ts`) and shared by
 `useLapHistory`, `useLapRecordings`, and `TrackMap` (`TrackMap/lineRecorder.ts`).
 
+**Last-corner card (`web/src/components/LastCorner/`).** Grades each braking zone once, at corner exit, and holds
+the result until the next one. Corners come from the pedals and speed (`corner.ts`, one pure stepper run over live
+frames and the reference lap alike), so they work on tracks without named sections; sections only give the name.
+The brake release is judged against fixed targets (`gradeCorner.ts`), not the reference lap: the driver's own best
+lap can share the habit being trained. Brake point, minimum speed and corner time are relative to the reference.
+Throttle only counts once held for 100 ms, because AC's auto-blip raises `gas` on downshifts during and just after
+braking.
+
 **Track map projection (`web/src/components/TrackMap/`).** `pixel = (world + OFFSET) / SCALE_FACTOR`
 from `map.ini`. If the dot appears mirrored on some track, flip the X term in `metaProjection`
 (`TrackMap/projection.ts`). The map draws

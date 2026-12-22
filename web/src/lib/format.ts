@@ -9,6 +9,16 @@ export const formatLapTime = (ms: number | null | undefined): string => {
 export const formatDelta = (deltaMs: number): string =>
   `${deltaMs <= 0 ? "−" : "+"}${(Math.abs(deltaMs) / 1000).toFixed(2)}`;
 
+export const deltaTextClass = (deltaMs: number | null): string => {
+  if (deltaMs === null) return "text-ink-muted";
+  return deltaMs <= 0 ? "text-good" : "text-warning";
+};
+
+export const formatSignedInt = (value: number): string => {
+  const rounded = Math.round(value);
+  return `${rounded < 0 ? "−" : "+"}${Math.abs(rounded)}`;
+};
+
 // AC gears: 0 = reverse, 1 = neutral, 2+ = forward gears.
 export const formatGear = (gear: number): string =>
   gear === 0 ? "R" : gear === 1 ? "N" : String(gear - 1);

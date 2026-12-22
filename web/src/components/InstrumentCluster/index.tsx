@@ -2,7 +2,7 @@ import type { SessionInfo, TelemetryFrame } from "@rivazza/protocol";
 import { useState } from "react";
 
 import type { LapRecording } from "../../hooks/useLapRecordings";
-import { formatGear } from "../../lib/format";
+import { formatGear, formatSignedInt } from "../../lib/format";
 import {
   HOVER_GROUP_CLASS,
   isImmediateActivation,
@@ -50,9 +50,6 @@ const speedDeltaKmh = (
     ? null
     : Math.round(telemetry.speedKmh - refSample.speedKmh);
 };
-
-const formatSpeedDelta = (deltaKmh: number | null): string =>
-  deltaKmh === null ? "–" : `${deltaKmh < 0 ? "−" : "+"}${Math.abs(deltaKmh)}`;
 
 export const InstrumentCluster = ({
   telemetry,
@@ -115,7 +112,7 @@ export const InstrumentCluster = ({
                 <span
                   className={`tabular-nums ${deltaKmh === null ? "text-ink-muted" : "text-ink-secondary"}`}
                 >
-                  {formatSpeedDelta(deltaKmh)}
+                  {deltaKmh === null ? "–" : formatSignedInt(deltaKmh)}
                 </span>
                 <span className="ml-1 text-ink-muted">vs best</span>
               </p>

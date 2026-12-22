@@ -27,6 +27,7 @@ const sample = (pos: number, timeMs: number): LapTelemetrySample => ({
   brake: 0,
   gear: 0,
   steerAngle: 0,
+  lateralG: 0,
   x: 0,
   z: 0,
 });
