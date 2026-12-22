@@ -198,7 +198,7 @@ const carInfo = () => {
   writePages?.(mode, {
     speedKmh,
     heading: yawAlong(-120 * Math.sin(at), 300 * Math.cos(at)),
-    tyresOut: cutting ? 4 : 0,
+    tyresOut: cutting ? 3 : 0,
   });
   return b;
 };

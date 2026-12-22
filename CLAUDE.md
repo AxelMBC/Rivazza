@@ -97,11 +97,12 @@ clients get a `hello` (current status + session) on connect.
 
 **Cut detection (`bridge/src/shm/cutDetection.ts`, mapping in `shm/kernel32.ts`).** Windows/same-PC only. `koffi` (the repo's
 only native dependency) maps AC's `Local\acpmf_physics` shared-memory page and polls it at
-~60 Hz with offset-based Buffer reads (`packetId`@0, `speedKmh`@28, `numberOfTyresOut`@244 —
+~60 Hz with offset-based Buffer reads (`packetId`@0, `numberOfTyresOut`@244 —
 magic numbers in the parsers.ts tradition). `numberOfTyresOut` is the game's own
-lap-invalidation counter: a `<4 → ≥4` transition across fresh `packetId`s broadcasts a
+lap-invalidation counter: like the game, more than 2 wheels out is a cut, re-armed only once the
+count is back to 0 (`stepCut`). Each cut across fresh `packetId`s broadcasts a
 `{ type: 'cut' }` message stamped with the newest UDP frame's position/lap. Gates (frozen
-`packetId`, `inPit`, speed < 10 km/h, no live session, game paused or in a replay) suppress
+`packetId`, `inPit`, no live session, game paused or in a replay) suppress
 pause/menu/teleport/replay noise. The same page's `heading`@208 is the car's yaw, stamped on each
 telemetry frame as it is sent (`shm/yaw.ts`). Each page is mapped once in `index.ts` by
 `createLazyPage` (`shm/lazyPage.ts`: maps on first read, retries every 3 s, logs once) and handed to
@@ -166,11 +167,18 @@ throttled `telemetry` state, result exposed as a ref so canvas rAF loops can rea
 sends no lap list and no invalid-lap flag, so `useLapHistory` reconstructs laps from `lapCount`
 ticks and infers validity heuristically (a would-be PB the game didn't adopt = cut lap; pit-lane
 touch = invalid), with shared-memory cut events as the authoritative override when available. The
-live delta has no hook of its own: `LapTimes` reads it off the analysis panel's reference lap
-(`resolveReference` over `useLapRecordings`). Also note: AC's "restart session" does **not**
+live delta has no hook of its own: `LapTimes` reads it off the reference lap (below). Also note: AC's "restart session" does **not**
 re-handshake — restarts are detected by the lap counter or lap clock running backwards, a
 signature declared once in `classifyLapTransition` (`web/src/lib/lapTransition.ts`) and shared by
 `useLapHistory`, `useLapRecordings`, and `TrackMap` (`TrackMap/lineRecorder.ts`).
+
+**Reference lap (`web/src/hooks/useAllTimeBest.ts`).** `App` passes one `reference` to every consumer: the
+all-time best, the faster of the lap saved for this driver/car/track/layout and the session's best
+(`sessionBestLap` over `useLapRecordings`). It survives restarts. `web/src/lib/bestLapStore.ts` keeps one lap per
+combination in IndexedDB, comparing and writing in one transaction; bump its `DB_VERSION` whenever `LapRecording`
+or its samples change shape. Demo builds never touch storage, and a storage failure leaves the best in memory.
+Session statistics (Best-lap tile, lap lists, session best, theoretical best, sector owners) never read a saved
+lap. A saved lap's number means nothing here: test `recordings.includes(reference)`, never `reference.lap`.
 
 **Last-corner card (`web/src/components/LastCorner/`).** Grades each braking zone once, at corner exit, and holds
 the result until the next one. Corners come from the pedals and speed (`corner.ts`, one pure stepper run over live
@@ -190,6 +198,12 @@ top-right corner navigates the zoomed view at constant zoom: a ~250 ms cursor re
 view there — one more writer of `zoomRef`, like the follow cam (`web/src/components/TrackMap/overviewInset.ts`
 holds its geometry). All canvas components (`TrackMap`, `GForceMeter`) dirty-gate their rAF
 loops — they only repaint when what's rendered actually changed. Preserve this when editing them.
+
+**Ghost (`TrackMap/ghost.ts`, drawn by `markers.ts`).** A hollow dot where the reference lap was at the drawn car's
+lap time. While following, the camera draws the car ~120 ms late, so its trail carries the lap time too. AC wraps
+the position up to two frames before it restarts the lap clock: `positionByTime` skips those samples in the
+reference, and `comparableLapTime` hides the ghost for a new trace's first samples, so it never jumps at the line,
+and for any lap that touched the pit lane.
 
 **TrackMap's layout.** `index.tsx` is wiring: it owns the one rAF loop and its one dirty-gate
 expression, and every other job is a sibling module. State that must outlive the render effect

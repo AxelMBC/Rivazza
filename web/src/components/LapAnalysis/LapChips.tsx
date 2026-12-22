@@ -9,7 +9,7 @@ type Props = {
   reviewableLaps: LapRecording[];
   laps: LapRecord[];
   selected: LapRecording | null;
-  reference: LapRecording | null;
+  sessionBest: LapRecording | null;
   onSelect: (rec: LapRecording) => void;
 };
 
@@ -17,7 +17,7 @@ export const LapChips = ({
   reviewableLaps,
   laps,
   selected,
-  reference,
+  sessionBest,
   onSelect,
 }: Props) => (
   <div className="flex gap-1.5 overflow-x-auto pb-0.5">
@@ -48,7 +48,7 @@ export const LapChips = ({
           <span
             className={`font-semibold tabular-nums ${
               lapStatusTag(status)?.toneClass ??
-              (rec === reference ? "text-best" : "text-ink-secondary")
+              (rec === sessionBest ? "text-best" : "text-ink-secondary")
             }`}
           >
             {formatLapTime(rec.timeMs)}

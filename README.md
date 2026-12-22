@@ -20,7 +20,9 @@ Assetto Corsa ──UDP 9996──▶ bridge (Node) ──WebSocket :3001──�
 
 - Analog speedometer scaled to the current car's real top speed (read from the
   game's car data), plus gear, RPM, and fuel readouts
-- Lap time log with validity detection and a live delta against your fastest lap
+- Lap time log with validity detection and a live delta against your all-time best lap,
+  saved in the browser for each driver, car, track and layout
+- Ghost of that best lap on the track map
 - Live throttle / brake bars and lateral/longitudinal G-meter
 - 2D track map with pedal-colored driving lines (green throttle, red brake,
   yellow coast), per-lap colored history, cursor-anchored wheel zoom, and a

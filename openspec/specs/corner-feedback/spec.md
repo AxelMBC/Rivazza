@@ -55,7 +55,7 @@ The verdict SHALL be "Before turn-in" when the lateral acceleration averaged les
 - **THEN** the verdict is "Before turn-in"
 
 ### Requirement: Corner compared with the reference lap
-Each graded corner SHALL be compared with the same corner on the live delta's reference lap (the fastest complete recorded lap the lap log has marked valid), found by running the same detection over that lap's recording. The matching corner SHALL be the one whose brake point is nearest along the track, provided it lies within 100 m.
+Each graded corner SHALL be compared with the same corner on the live delta's reference lap (the all-time best lap), found by running the same detection over that lap's recording. The matching corner SHALL be the one whose brake point is nearest along the track, provided it lies within 100 m.
 
 The comparison SHALL give the distance in metres between the two brake points (positive when the driver braked later), the difference between the two minimum speeds, and the time won or lost from the earlier of the two brake points to the end of the driver's corner. It SHALL be made once, when the corner ends, against the reference lap at that moment, and SHALL NOT change if a later lap becomes the reference. Any value that can't be computed SHALL be shown as a neutral placeholder, never estimated.
 
@@ -68,7 +68,7 @@ The comparison SHALL give the distance in metres between the two brake points (p
 - **THEN** the corner time counts from the reference lap's brake point, so the time gained by staying on the throttle is included
 
 #### Scenario: No reference lap yet
-- **WHEN** a corner is graded before any valid complete lap has been recorded
+- **WHEN** a corner is graded with no lap saved for this combination and no valid complete lap recorded
 - **THEN** the release verdict, minimum speed and coasting time are shown, and the corner time, brake point and speed difference show placeholders
 
 #### Scenario: Reference lap did not brake here

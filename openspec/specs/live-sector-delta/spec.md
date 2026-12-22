@@ -9,7 +9,7 @@ The live per-sector gain/loss strip at the head of the lap-timing block: for the
 ### Requirement: Live sector-delta strip for the lap in progress
 The dashboard SHALL show, as the first, full-width element of the lap-timing block, a strip with one cell per sector of the session's sector division, in lap order, taken from the one shared division derivation (the same sectors, boundaries and names as the analysis panel and the track map). The cells SHALL have equal widths regardless of how long each sector is, so a cell's number stays legible on short sectors.
 
-For each sector the current lap has driven completely, its cell SHALL show the **sector delta**: the current lap's time for that sector minus the reference lap's time for it, each computed the way mini-sector times are (the interpolated elapsed time at the sector's end boundary minus at its start boundary). The reference lap SHALL be exactly the live delta's reference: the fastest complete recorded lap the lap log has marked valid. A sector the current lap has not fully covered (the car joined the session mid-sector, or has not reached the sector's end yet) SHALL yield no current-lap value rather than a fabricated one.
+For each sector the current lap has driven completely, its cell SHALL show the **sector delta**: the current lap's time for that sector minus the reference lap's time for it, each computed the way mini-sector times are (the interpolated elapsed time at the sector's end boundary minus at its start boundary). The reference lap SHALL be exactly the live delta's reference: the all-time best lap. A sector the current lap has not fully covered (the car joined the session mid-sector, or has not reached the sector's end yet) SHALL yield no current-lap value rather than a fabricated one.
 
 A sector delta below zero (time gained) SHALL fill its cell in the positive color, above zero (time lost) in the warning color, and a delta that rounds to 0.00 s in a neutral tone. The cell SHALL carry the delta as signed seconds with two decimals in the same format as the live delta ("−0.12", "+0.03"), so color is never the only signal, with text meeting 4.5:1 contrast against its fill. Where a cell is too narrow to fit its number legibly, the number SHALL be omitted from that cell and its color, the readout and the cell's accessible name SHALL carry the value instead.
 
@@ -66,15 +66,15 @@ The cell of the sector containing the car's current track position SHALL be mark
 - **THEN** the readout names it by its number (e.g. "S3")
 
 ### Requirement: No reference lap, no sector deltas
-While no reference lap exists (before the first valid complete lap of the session, or after a session restart discards the recordings), every cell SHALL render in the inert tone with no number, the current-sector marker SHALL still show, and the readout SHALL state that there is no reference lap yet, matching the live delta's neutral placeholder.
+While no reference lap exists (no lap is saved for this combination and no valid complete lap has been recorded), every cell SHALL render in the inert tone with no number, the current-sector marker SHALL still show, and the readout SHALL state that there is no reference lap yet, matching the live delta's neutral placeholder.
 
-#### Scenario: First lap of the session
-- **WHEN** no complete valid lap has been recorded
+#### Scenario: First lap on a new combination
+- **WHEN** no lap is saved for this combination and no complete valid lap has been recorded
 - **THEN** all cells are inert, the car's current sector is marked, and the readout says there is no reference lap
 
 #### Scenario: Session restart
-- **WHEN** the session restarts and its recordings are discarded
-- **THEN** the strip returns to the inert state rather than comparing against a lap from before the restart
+- **WHEN** the session restarts with an all-time best in place
+- **THEN** the cells return to the inert state with no carried-over lap, and each fills against the all-time best as its sector is completed
 
 ### Requirement: Strip costs no repaint path
 The strip SHALL be rendered as DOM elements updated with the throttled telemetry state (about 30 Hz), SHALL NOT add a canvas, a requestAnimationFrame loop or a repaint input to any existing canvas, and SHALL derive the reference lap's sector times only when the reference recording changes rather than on every update. It SHALL reveal nothing and require no interaction.

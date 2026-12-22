@@ -103,7 +103,8 @@ export const useTelemetry = (): Telemetry => {
           clearFrame();
           break;
         case "session":
-          setSession(message);
+          // The demo replays the same message object every loop; consumers reset on identity.
+          setSession({ ...message });
           clearFrame();
           break;
         case "telemetry": {
@@ -183,8 +184,12 @@ export const useTelemetry = (): Telemetry => {
           index < recording.length &&
           loopStart + recording[index].t <= now
         ) {
-          receive(recording[index].msg);
+          const { msg } = recording[index];
+          receive(msg);
           index++;
+          // A throttled tab can owe many frames here; the effects that reset on a
+          // new session must run before any of them arrives.
+          if (msg.type === "session") break;
         }
         if (gate === "refused") return;
         if (index >= recording.length) {

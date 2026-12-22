@@ -13,6 +13,7 @@ import {
   ZOOM_MIN_WINDOW_M,
   ZOOM_RESET,
 } from "./constants";
+import { lapTimeBetween } from "./ghost";
 import {
   centreZoomOn,
   viewCentre,
@@ -36,6 +37,8 @@ export const maxZoomLevel = (
   );
 };
 
+type DrawnCar = { x: number; z: number; lapTimeMs: number | null };
+
 type CameraDeps = {
   telemetryRef: React.RefObject<TelemetryFrame | null>;
   zoomRef: React.RefObject<Zoom>;
@@ -46,6 +49,7 @@ type CameraDeps = {
   followWindowRef: React.RefObject<number>;
   followLimitsRef: React.RefObject<{ min: number; max: number }>;
   cameraDrivesView: () => boolean;
+  lapTimeOf: (frame: TelemetryFrame) => number | null;
 };
 
 export const createCamera = ({
@@ -58,12 +62,13 @@ export const createCamera = ({
   followWindowRef,
   followLimitsRef,
   cameraDrivesView,
+  lapTimeOf,
 }: CameraDeps) => {
   let followAnimating = false;
   let navAnimating = false;
-  let followPos: { x: number; z: number } | null = null;
+  let followPos: DrawnCar | null = null;
   let camOffPx: { x: number; y: number } | null = null;
-  let trail: { x: number; z: number; at: number }[] = [];
+  let trail: (DrawnCar & { at: number })[] = [];
   let lastTrailFrame: TelemetryFrame | null = null;
 
   const resetTracking = () => {
@@ -99,11 +104,16 @@ export const createCamera = ({
           trail.length = 0;
           camOffPx = { x: 0, y: 0 };
         }
-        trail.push({ x: frame.x, z: frame.z, at: performance.now() });
+        trail.push({
+          x: frame.x,
+          z: frame.z,
+          lapTimeMs: lapTimeOf(frame),
+          at: performance.now(),
+        });
         if (trail.length > 32) trail.shift();
       }
       const wanted = performance.now() - FOLLOW_DELAY_MS;
-      let pos: { x: number; z: number } = trail[trail.length - 1];
+      let pos: DrawnCar = trail[trail.length - 1];
       if (wanted <= trail[0].at) {
         pos = trail[0];
       } else {
@@ -112,7 +122,11 @@ export const createCamera = ({
             const a = trail[i - 1];
             const b = trail[i];
             const f = b.at === a.at ? 1 : (wanted - a.at) / (b.at - a.at);
-            pos = { x: a.x + (b.x - a.x) * f, z: a.z + (b.z - a.z) * f };
+            pos = {
+              x: a.x + (b.x - a.x) * f,
+              z: a.z + (b.z - a.z) * f,
+              lapTimeMs: lapTimeBetween(a.lapTimeMs, b.lapTimeMs, f),
+            };
             break;
           }
         }
@@ -215,15 +229,16 @@ export const createCamera = ({
     navAnimating = true;
   };
 
-  const dotWorld = (frame: TelemetryFrame): { x: number; z: number } =>
+  const drawnCar = (frame: TelemetryFrame): DrawnCar =>
     followRef.current === "following" && followPos
       ? followPos
-      : { x: frame.x, z: frame.z };
+      : { x: frame.x, z: frame.z, lapTimeMs: lapTimeOf(frame) };
 
   return {
     followCamera,
     navCamera,
-    dotWorld,
+    dotWorld: drawnCar,
+    dotLapTime: (frame: TelemetryFrame) => drawnCar(frame).lapTimeMs,
     followAnimating: () => followAnimating,
     navAnimating: () => navAnimating,
   };

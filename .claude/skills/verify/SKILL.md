@@ -15,7 +15,7 @@ $env:AC_SHM='0'; npm run dev
 ```
 
 Bridge log confirms: `[ac] session: magione | abarth500 | Mock Driver`, plus
-`[shm] cut: 4 tyres out...` every ~40 s when cut detection is on.
+`[shm] cut: 3 tyres out...` every ~40 s when cut detection is on.
 
 ## Mock timing facts (set your waits by these)
 
