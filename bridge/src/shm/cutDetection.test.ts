@@ -8,7 +8,6 @@ const cutsOver = (samples: Partial<CutSample>[]): boolean[] => {
   return samples.map((sample) => {
     const step = stepCut(inExcursion, {
       tyresOut: 0,
-      speedKmh: 120,
       inPit: false,
       ...sample,
     });
@@ -38,17 +37,6 @@ describe("stepCut", () => {
       false,
       true,
     ]);
-  });
-
-  test("a slow excursion cuts once it picks up speed", () => {
-    assert.deepEqual(
-      cutsOver([
-        { tyresOut: 3, speedKmh: 5 },
-        { tyresOut: 3, speedKmh: 12 },
-        { tyresOut: 3, speedKmh: 40 },
-      ]),
-      [false, true, false],
-    );
   });
 
   test("an excursion that began in the pit lane never cuts", () => {

@@ -6,7 +6,6 @@ import type { LazyPage } from "./lazyPage.js";
 // SPageFilePhysics is #pragma pack(4) and every member before these is a
 // 4-byte scalar or float array, so the offsets are stable.
 const OFF_PACKET_ID = 0; // frozen while paused, in menus, or closed
-const OFF_SPEED_KMH = 28;
 const OFF_TYRES_OUT = 244;
 const READ_SIZE = 256;
 
@@ -16,11 +15,9 @@ const POLL_MS = 10;
 // AC's own limit offline with penalties on, and its server default. The game
 // ignores race.ini's ALLOWED_TYRES_OUT, and shared memory doesn't carry the limit.
 const ALLOWED_TYRES_OUT = 2;
-const MIN_SPEED_KMH = 10;
 
 export type CutSample = {
   tyresOut: number;
-  speedKmh: number;
   inPit: boolean;
 };
 
@@ -31,8 +28,6 @@ export const stepCut = (inExcursion: boolean, sample: CutSample): CutStep => {
   if (sample.tyresOut === 0) return { inExcursion: false, cut: false };
   if (inExcursion || sample.tyresOut <= ALLOWED_TYRES_OUT)
     return { inExcursion, cut: false };
-  if (sample.speedKmh < MIN_SPEED_KMH)
-    return { inExcursion: false, cut: false };
   return { inExcursion: true, cut: !sample.inPit };
 };
 
@@ -66,7 +61,6 @@ export const startCutDetection = (detector: CutDetector): (() => void) => {
     const tyresOut = page.readInt32LE(OFF_TYRES_OUT);
     const step = stepCut(inExcursion, {
       tyresOut,
-      speedKmh: page.readFloatLE(OFF_SPEED_KMH),
       inPit: frame.inPit,
     });
     inExcursion = step.inExcursion;

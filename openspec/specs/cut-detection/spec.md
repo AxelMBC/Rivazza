@@ -7,7 +7,7 @@ Bridge-side reading of AC's `Local\acpmf_physics` shared-memory page on Windows:
 ## Requirements
 
 ### Requirement: Bridge reads AC's physics shared-memory page on Windows
-On Windows, unless disabled via `AC_SHM=0`, the bridge SHALL open the game's `Local\acpmf_physics` memory-mapped page read-only through FFI (koffi → `OpenFileMappingW` / `MapViewOfFile`) and poll it at ~60 Hz, reading `packetId` (offset 0, int32), `speedKmh` (offset 28, float32), and `numberOfTyresOut` (offset 244, int32) with offset-based buffer reads. The ~60 Hz SHALL be the rate actually achieved under Windows' ~15.6 ms timer granularity, so the poll interval SHALL be shorter than one timer tick: an interval of one tick or longer (16 ms included) rounds up to two ticks and polls at ~32 Hz. A poll tick whose `packetId` has not advanced SHALL be treated as no new data (game paused, in menus, replay, or closed) and consume no sample. While the mapping cannot be opened, the bridge SHALL retry every ~3 s without affecting the UDP/WebSocket path, logging its availability once rather than repeatedly.
+On Windows, unless disabled via `AC_SHM=0`, the bridge SHALL open the game's `Local\acpmf_physics` memory-mapped page read-only through FFI (koffi → `OpenFileMappingW` / `MapViewOfFile`) and poll it at ~60 Hz, reading `packetId` (offset 0, int32) and `numberOfTyresOut` (offset 244, int32) with offset-based buffer reads. The ~60 Hz SHALL be the rate actually achieved under Windows' ~15.6 ms timer granularity, so the poll interval SHALL be shorter than one timer tick: an interval of one tick or longer (16 ms included) rounds up to two ticks and polls at ~32 Hz. A poll tick whose `packetId` has not advanced SHALL be treated as no new data (game paused, in menus, replay, or closed) and consume no sample. While the mapping cannot be opened, the bridge SHALL retry every ~3 s without affecting the UDP/WebSocket path, logging its availability once rather than repeatedly.
 
 #### Scenario: Game running and unpaused
 - **WHEN** AC is running a session on the same machine and the physics page updates
@@ -26,7 +26,7 @@ On Windows, unless disabled via `AC_SHM=0`, the bridge SHALL open the game's `Lo
 - **THEN** the open is retried every ~3 s, telemetry bridging continues unaffected, and availability is logged once
 
 ### Requirement: Cut onset detection with gating
-The bridge SHALL apply the game's own cut rule and emit exactly one cut event per off-track excursion: an excursion begins when `numberOfTyresOut` exceeds 2, the limit AC applies offline with penalties enabled and by default on servers, and ends only once the count returns to 0, evaluated only across polls with fresh `packetId` values. The limit SHALL be fixed: shared memory does not carry the session's own, so a session with penalties off or a different server limit is judged by the same rule. An event SHALL be emitted only while a session is live with a telemetry frame available, the game state (see `game-state`) is neither paused nor replay, the latest frame's `inPit` is false, and the shared-memory speed is at or above a small threshold (~10 km/h) — so teleports, garage states, frozen pages and replays never produce events. An excursion that starts below the speed threshold SHALL emit its event once the speed reaches it, while one that starts in the pit lane SHALL emit none.
+The bridge SHALL apply the game's own cut rule and emit exactly one cut event per off-track excursion: an excursion begins when `numberOfTyresOut` exceeds 2, the limit AC applies offline with penalties enabled and by default on servers, and ends only once the count returns to 0, evaluated only across polls with fresh `packetId` values. The limit SHALL be fixed: shared memory does not carry the session's own, so a session with penalties off or a different server limit is judged by the same rule. An event SHALL be emitted only while a session is live with a telemetry frame available, the game state (see `game-state`) is neither paused nor replay, and the latest frame's `inPit` is false — so garage states, frozen pages and replays never produce events. The car's speed SHALL NOT matter, as it does not to the game. An excursion that starts in the pit lane SHALL emit none.
 
 #### Scenario: Third wheel leaves the track
 - **WHEN** `numberOfTyresOut` reads 2 on one fresh sample and 3 on the next while driving at speed
@@ -40,12 +40,12 @@ The bridge SHALL apply the game's own cut rule and emit exactly one cut event pe
 - **WHEN** `numberOfTyresOut` reaches 2 and goes no higher
 - **THEN** no cut event is emitted
 
-#### Scenario: Slow excursion picks up speed
-- **WHEN** a third wheel leaves the track at 5 km/h and the car reaches 10 km/h with three wheels still out
-- **THEN** exactly one cut event is emitted at that point
+#### Scenario: Creeping off the track
+- **WHEN** a third wheel leaves the track at walking pace, or the car comes to rest there
+- **THEN** exactly one cut event is emitted as the third wheel goes out
 
 #### Scenario: Teleport to pits
-- **WHEN** the driver teleports to the pit lane and the latest telemetry frame reports `inPit` true (or speed is below the threshold)
+- **WHEN** the driver teleports to the pit lane and the latest telemetry frame reports `inPit` true
 - **THEN** no cut event is emitted regardless of transient counter values
 
 #### Scenario: Replay shows an excursion
