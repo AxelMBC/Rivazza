@@ -12,9 +12,9 @@ import {
 import {
   bestSectors,
   latestComplete,
-  resolveReference,
   SECTOR_COUNT,
   sectorOwners,
+  sessionBestLap,
   theoreticalBestMs,
   type ScrubPoint,
 } from "../../lib/lapAnalysis";
@@ -30,9 +30,16 @@ import { createTraceLayer } from "./traceLayer";
 
 const THEORETICAL_BEST_BOUNDS = equalDivision(SECTOR_COUNT).bounds;
 
+const referenceName = (
+  reference: LapRecording,
+  recordings: readonly LapRecording[],
+): string =>
+  recordings.includes(reference) ? `Lap ${reference.lap}` : "All-time best";
+
 type Props = {
   recordingsRef: React.RefObject<LapRecording[]>;
   version: number;
+  reference: LapRecording | null;
   lapsRef: React.RefObject<LapRecord[]>;
   division: SectorDivision;
   scrubRef: React.RefObject<ScrubPoint | null>;
@@ -43,6 +50,7 @@ type Props = {
 export const LapAnalysis = ({
   recordingsRef,
   version,
+  reference,
   lapsRef,
   division,
   scrubRef,
@@ -56,7 +64,6 @@ export const LapAnalysis = ({
   const recordings = recordingsRef.current;
   const laps = lapsRef.current;
   const reviewableLaps = recordings.filter((r) => r.complete);
-  const reference = resolveReference(recordings, laps);
   const latest = latestComplete(recordings);
   const selected =
     selectedLap && reviewableLaps.includes(selectedLap) ? selectedLap : latest;
@@ -102,6 +109,7 @@ export const LapAnalysis = ({
     let lastDpr = 0;
     let firstDraw = true;
     let layerKey = "";
+    let layerReference: LapRecording | null = null;
 
     const draw = () => {
       rafId = requestAnimationFrame(draw);
@@ -141,9 +149,10 @@ export const LapAnalysis = ({
         layerKey = "";
         return;
       }
-      const key = `${v}|${sel.lap}|${ref?.lap ?? -1}|${ok}|${width}x${height}@${dpr}`;
-      if (key !== layerKey) {
+      const key = `${v}|${sel.lap}|${ok}|${width}x${height}@${dpr}`;
+      if (key !== layerKey || ref !== layerReference) {
         layerKey = key;
+        layerReference = ref;
         traces.render(sel, ref, ownersRef.current, width, height, dpr);
       }
       ctx.save();
@@ -155,7 +164,10 @@ export const LapAnalysis = ({
           ctx,
           scrubPosRef.current,
           sel,
-          ref,
+          ref && {
+            recording: ref,
+            name: referenceName(ref, recordingsRef.current),
+          },
           division,
           ownersRef.current,
           width,
@@ -176,7 +188,7 @@ export const LapAnalysis = ({
       detachScrub();
       scrubRef.current = null;
     };
-  }, [scrubRef, division]);
+  }, [scrubRef, recordingsRef, division]);
 
   const selectedTag =
     selected === null
@@ -205,7 +217,11 @@ export const LapAnalysis = ({
                     {selectedTag && ` (${selectedTag.text})`}
                   </span>
                   {reference && reference !== selected && (
-                    <> vs Lap {reference.lap} (ref)</>
+                    <>
+                      {" "}
+                      vs {referenceName(reference, recordings)}
+                      {recordings.includes(reference) && " (ref)"}
+                    </>
                   )}
                 </>
               ) : (
@@ -237,7 +253,7 @@ export const LapAnalysis = ({
               reviewableLaps={reviewableLaps}
               laps={laps}
               selected={selected}
-              reference={reference}
+              sessionBest={sessionBestLap(recordings, laps)}
               onSelect={setSelectedLap}
             />
           )}

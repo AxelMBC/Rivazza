@@ -6,6 +6,7 @@ export const TRACK_EDGE = "rgba(255, 255, 255, 0.28)";
 export const PREVIOUS_LAP = "rgba(255, 255, 255, 0.45)";
 export const HOVERED_GREY_LAP = "#ffffff";
 export const CAR_MARKER = "#ffffff";
+export const GHOST_MARKER = "#9085e9"; // --color-best
 export const READOUT_TEXT = "#ffffff";
 export const READOUT_BG = "rgba(13, 13, 13, 0.92)";
 export const READOUT_BORDER = "rgba(255, 255, 255, 0.25)";

@@ -2,19 +2,25 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import type { LapRecord } from "../hooks/useLapHistory";
-import type {
-  LapRecording,
-  LapTelemetrySample,
+import {
+  toSample,
+  type LapRecording,
+  type LapTelemetrySample,
 } from "../hooks/useLapRecordings";
 
+import { loadDemoRecording } from "./demoRecording.testkit";
 import {
   bestSectors,
   coversLap,
+  fasterLap,
   interpolateTimeAt,
+  positionByTime,
   sectorOwners,
   sectorTimes,
+  sessionBestLap,
   theoreticalBestMs,
 } from "./lapAnalysis";
+import { hasPositionWrapped } from "./lapTransition";
 
 const HALVES = [0, 0.5, 1];
 const QUARTERS = [0, 0.25, 0.5, 0.75, 1];
@@ -80,6 +86,112 @@ describe("interpolateTimeAt", () => {
   test("a position outside the samples has no time", () => {
     assert.equal(interpolateTimeAt(samples, 0.1), null);
     assert.equal(interpolateTimeAt(samples, 0.5), null);
+  });
+});
+
+describe("fasterLap", () => {
+  const slow = recordingOf(1, [41000, 40000]);
+  const fast = recordingOf(2, [40000, 40000]);
+
+  test("the lower lap time wins, whichever side it is on", () => {
+    assert.equal(fasterLap(slow, fast), fast);
+    assert.equal(fasterLap(fast, slow), fast);
+  });
+
+  test("an equal time keeps the current lap", () => {
+    assert.equal(fasterLap(fast, recordingOf(3, [40000, 40000])), fast);
+  });
+
+  test("a missing or untimed lap never wins", () => {
+    assert.equal(fasterLap(null, null), null);
+    assert.equal(fasterLap(fast, null), fast);
+    assert.equal(fasterLap(null, fast), fast);
+    assert.equal(fasterLap(fast, { ...slow, timeMs: null }), fast);
+  });
+});
+
+describe("sessionBestLap", () => {
+  test("only valid, complete laps qualify", () => {
+    const valid = recordingOf(1, [41000, 40000]);
+    const invalid = recordingOf(2, [30000, 30000]);
+    const pit = recordingOf(3, [20000, 20000]);
+    const incomplete = { ...recordingOf(4, [10000]), complete: false };
+    const laps: LapRecord[] = [
+      { lap: 1, timeMs: 81000, status: "valid" },
+      { lap: 2, timeMs: 60000, status: "invalid" },
+      { lap: 3, timeMs: 40000, status: "out" },
+      { lap: 4, timeMs: 10000, status: "valid" },
+    ];
+    assert.equal(
+      sessionBestLap([valid, invalid, pit, incomplete], laps),
+      valid,
+    );
+  });
+});
+
+describe("positionByTime", () => {
+  const at = (
+    pos: number,
+    timeMs: number,
+    x: number,
+    z: number,
+  ): LapTelemetrySample => ({ ...sample(pos, timeMs), x, z });
+
+  test("a time between two samples is placed linearly", () => {
+    const positionAt = positionByTime([at(0, 0, 0, 0), at(1, 1000, 100, 40)]);
+    assert.deepEqual(positionAt(250), { x: 25, z: 10 });
+  });
+
+  test("both ends belong to the trace and nothing beyond them does", () => {
+    const positionAt = positionByTime([at(0, 20, 1, 2), at(1, 1000, 3, 4)]);
+    assert.deepEqual(positionAt(20), { x: 1, z: 2 });
+    assert.deepEqual(positionAt(1000), { x: 3, z: 4 });
+    assert.equal(positionAt(19), null);
+    assert.equal(positionAt(1001), null);
+  });
+
+  test("samples still carrying the previous lap's clock are skipped", () => {
+    const positionAt = positionByTime([
+      at(0.0001, 99921, -20, 0),
+      at(0.0003, 99933, -10, 0),
+      at(0.0006, 18, 0, 0),
+      at(0.5, 50018, 100, 0),
+      at(1, 100018, 200, 0),
+    ]);
+    assert.deepEqual(positionAt(18), { x: 0, z: 0 });
+    assert.deepEqual(positionAt(25018), { x: 50, z: 0 });
+    assert.deepEqual(positionAt(99918), { x: 199.8, z: 0 });
+    assert.equal(positionAt(10), null);
+  });
+
+  test("too few samples place nothing", () => {
+    assert.equal(positionByTime([])(0), null);
+    assert.equal(positionByTime([at(0, 0, 0, 0)])(0), null);
+  });
+
+  test("a recorded Imola lap is found where the car was at each time", () => {
+    const frames = loadDemoRecording().flatMap(({ msg }) =>
+      msg.type === "telemetry" ? [msg] : [],
+    );
+    const wraps = frames.flatMap((frame, i) =>
+      i > 0 &&
+      hasPositionWrapped(frames[i - 1].normalizedPos, frame.normalizedPos)
+        ? [i]
+        : [],
+    );
+    const lap = frames.slice(wraps[1], wraps[2]).map(toSample);
+    const clockStart = lap.findIndex(
+      (s, i) => i > 0 && s.timeMs < lap[i - 1].timeMs,
+    );
+    assert.equal(clockStart, 2);
+
+    const positionAt = positionByTime(lap);
+    for (const s of lap.slice(clockStart)) {
+      const pos = positionAt(s.timeMs);
+      assert.ok(pos);
+      assert.ok(Math.hypot(pos.x - s.x, pos.z - s.z) < 2);
+    }
+    assert.equal(positionAt(lap[0].timeMs), null);
   });
 });
 

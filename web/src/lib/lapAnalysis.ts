@@ -77,17 +77,58 @@ export const sampleNear = (
   return pos - a.pos <= b.pos - pos ? a : b;
 };
 
+type WorldPoint = { x: number; z: number };
+
+const pointBetween = (
+  a: WorldPoint,
+  b: WorldPoint,
+  fraction: number,
+): WorldPoint => ({
+  x: a.x + (b.x - a.x) * fraction,
+  z: a.z + (b.z - a.z) * fraction,
+});
+
 export const worldPointAt = (
   samples: readonly LapTelemetrySample[],
   pos: number,
-): { x: number; z: number } | null => {
+): WorldPoint | null => {
   const lo = bracket(samples, pos);
   if (lo < 0) return null;
   const a = samples[lo];
   const b = samples[lo + 1];
   const span = b.pos - a.pos;
-  const f = span <= 0 ? 0 : (pos - a.pos) / span;
-  return { x: a.x + (b.x - a.x) * f, z: a.z + (b.z - a.z) * f };
+  return pointBetween(a, b, span <= 0 ? 0 : (pos - a.pos) / span);
+};
+
+// AC wraps the position a frame or two before it restarts the lap clock, so a lap's
+// first samples can carry the previous lap's time.
+const clockStartIndex = (samples: readonly PosTimed[]): number => {
+  for (let i = 1; i < samples.length; i++) {
+    if (samples[i].pos > COVERAGE_START) break;
+    if (samples[i].timeMs < samples[i - 1].timeMs) return i;
+  }
+  return 0;
+};
+
+export const positionByTime = (
+  samples: readonly LapTelemetrySample[],
+): ((timeMs: number) => WorldPoint | null) => {
+  const start = clockStartIndex(samples);
+  const count = samples.length - start;
+  return (timeMs) => {
+    if (
+      count < 2 ||
+      timeMs < samples[start].timeMs ||
+      timeMs > samples[samples.length - 1].timeMs
+    )
+      return null;
+    const lo =
+      start + lowerIndex(count, (i) => samples[start + i].timeMs, timeMs);
+    const a = samples[lo];
+    const b = samples[lo + 1];
+    const span = b.timeMs - a.timeMs;
+    return pointBetween(a, b, span <= 0 ? 0 : (timeMs - a.timeMs) / span);
+  };
 };
 
 export const latestComplete = (
@@ -101,16 +142,24 @@ export const latestComplete = (
 const validLapSet = (laps: readonly LapRecord[]): Set<number> =>
   new Set(laps.filter((l) => l.status === "valid").map((l) => l.lap));
 
-export const resolveReference = (
+export const fasterLap = (
+  current: LapRecording | null,
+  challenger: LapRecording | null,
+): LapRecording | null => {
+  if (challenger === null || challenger.timeMs === null) return current;
+  if (current === null || current.timeMs === null) return challenger;
+  return challenger.timeMs < current.timeMs ? challenger : current;
+};
+
+export const sessionBestLap = (
   recordings: readonly LapRecording[],
   laps: readonly LapRecord[],
 ): LapRecording | null => {
   const valid = validLapSet(laps);
   let bestValid: LapRecording | null = null;
   for (const rec of recordings) {
-    if (!rec.complete || rec.timeMs === null || !valid.has(rec.lap)) continue;
-    if (bestValid === null || rec.timeMs < (bestValid.timeMs ?? Infinity))
-      bestValid = rec;
+    if (!rec.complete || !valid.has(rec.lap)) continue;
+    bestValid = fasterLap(bestValid, rec);
   }
   return bestValid;
 };

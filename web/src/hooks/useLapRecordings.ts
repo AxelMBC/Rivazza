@@ -1,7 +1,7 @@
 import type { SessionInfo, TelemetryFrame } from "@rivazza/protocol";
 import { useEffect, useRef, useState } from "react";
 
-import { coversLap, resolveReference } from "../lib/lapAnalysis";
+import { coversLap, sessionBestLap } from "../lib/lapAnalysis";
 import {
   classifyLapTransition,
   hasPositionWrapped,
@@ -142,7 +142,7 @@ export const useLapRecordings = (
           const recordings = recordingsRef.current;
           recordings.push(rec);
           if (recordings.length > MAX_RECORDED_LAPS) {
-            const best = resolveReference(recordings, lapsRef.current);
+            const best = sessionBestLap(recordings, lapsRef.current);
             const idx = recordings.findIndex((r) => r !== best);
             recordings.splice(Math.max(0, idx), 1);
           }

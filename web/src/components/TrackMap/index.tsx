@@ -18,6 +18,8 @@ import {
 } from "./constants";
 import { FollowButton } from "./FollowButton";
 import { attachGestures } from "./gestures";
+import { comparableLapTime } from "./ghost";
+import { GhostKey } from "./GhostKey";
 import { createHitTest } from "./hitTest";
 import { LapLegend } from "./LapLegend";
 import { createLayers } from "./layers";
@@ -56,6 +58,9 @@ type Props = {
   analysisLapRef: React.RefObject<number | null>;
   recordingsRef: React.RefObject<LapRecording[]>;
   recordingsVersion: number;
+  reference: LapRecording | null;
+  currentLapRef: React.RefObject<LapRecording>;
+  currentLapPittedRef: React.RefObject<boolean>;
   className?: string;
 };
 
@@ -71,11 +76,16 @@ export const TrackMap = ({
   analysisLapRef,
   recordingsRef,
   recordingsVersion,
+  reference,
+  currentLapRef,
+  currentLapPittedRef,
   className = "",
 }: Props) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const recordingsVersionRef = useRef(recordingsVersion);
   recordingsVersionRef.current = recordingsVersion;
+  const referenceRef = useRef(reference);
+  referenceRef.current = reference;
   const sectorOwnersRef = useRef<(SectorOwner | null)[]>([]);
   const [lines] = useState(createLineRecorder);
   const mouseRef = useRef<{ x: number; y: number } | null>(null);
@@ -137,18 +147,30 @@ export const TrackMap = ({
 
     const insetRef: React.RefObject<Inset | null> = { current: null };
     const zoomMaxRef: React.RefObject<number> = { current: ZOOM_MAX_FLOOR };
-    const { followCamera, navCamera, dotWorld, followAnimating, navAnimating } =
-      createCamera({
-        telemetryRef,
-        zoomRef,
-        zoomMaxRef,
-        navRef,
-        followRef,
-        setFollow,
-        followWindowRef,
-        followLimitsRef,
-        cameraDrivesView,
-      });
+    const {
+      followCamera,
+      navCamera,
+      dotWorld,
+      dotLapTime,
+      followAnimating,
+      navAnimating,
+    } = createCamera({
+      telemetryRef,
+      zoomRef,
+      zoomMaxRef,
+      navRef,
+      followRef,
+      setFollow,
+      followWindowRef,
+      followLimitsRef,
+      cameraDrivesView,
+      lapTimeOf: (frame) =>
+        comparableLapTime(
+          frame,
+          currentLapRef.current,
+          currentLapPittedRef.current,
+        ),
+    });
 
     const {
       drawSectorTick,
@@ -160,6 +182,7 @@ export const TrackMap = ({
       drawScrubSector,
       drawScrubMarker,
       drawCutMarkers,
+      drawGhost,
       drawDot,
     } = createMarkers({
       ctx,
@@ -174,7 +197,9 @@ export const TrackMap = ({
       recordingsVersionRef,
       lapsRef,
       scrubRef,
+      referenceRef,
       dotWorld,
+      dotLapTime,
     });
     const layers = createLayers({
       canvas,
@@ -324,6 +349,7 @@ export const TrackMap = ({
         scrub,
         analysisLap,
         recVersion,
+        referenceRef.current,
         width,
         height,
         dpr,
@@ -365,7 +391,10 @@ export const TrackMap = ({
         const projKey = `${fitKey}|${zm.level},${zm.ox},${zm.oy}`;
         renderTrackLayer(project, projKey, width, height, dpr);
         drawLaps(project, projKey, width, height, dpr);
-        if (frame) drawDot(project, frame);
+        if (frame) {
+          drawGhost(project, frame);
+          drawDot(project, frame);
+        }
         drawInset(base, fitKey, width, height, dpr, frame);
         return;
       }
@@ -393,6 +422,7 @@ export const TrackMap = ({
       const zm = zoomRef.current;
       const projKey = `f|${width}x${height}@${dpr}|${zm.level},${zm.ox},${zm.oy}|${view.cx},${view.cz},${view.ex},${view.ez}`;
       drawLaps(project, projKey, width, height, dpr);
+      drawGhost(project, frame);
       drawDot(project, frame);
     };
 
@@ -425,6 +455,8 @@ export const TrackMap = ({
     scrubRef,
     analysisLapRef,
     recordingsRef,
+    currentLapRef,
+    currentLapPittedRef,
     follow,
     lines,
   ]);
@@ -436,11 +468,12 @@ export const TrackMap = ({
       <p className="absolute top-3 left-4 text-xs tracking-wide text-ink-muted uppercase">
         Track map
       </p>
-      <div className="absolute top-3 right-4 flex items-center gap-3 text-xs text-ink-muted">
+      <div className="pointer-events-none absolute top-3 right-4 left-28 flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-xs text-ink-muted">
         {!meta && !edges && (
           <span>No map file — drawing your driving line</span>
         )}
         <PedalKey />
+        {reference && <GhostKey timeMs={reference.timeMs} />}
       </div>
       <LapLegend entries={legend} />
       <FollowButton

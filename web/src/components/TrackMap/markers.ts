@@ -3,6 +3,7 @@ import type { TelemetryFrame } from "@rivazza/protocol";
 import type { LapRecord } from "../../hooks/useLapHistory";
 import type { LapRecording } from "../../hooks/useLapRecordings";
 import {
+  positionByTime,
   sectorOwners,
   type ScrubPoint,
   type SectorOwner,
@@ -16,8 +17,10 @@ import {
   CUT_HALO_WIDTH,
   CUT_WIDTH,
   DOT_RADIUS,
+  GHOST_RADIUS,
   HEADING_BASELINE_M,
   HEADING_LOOKAHEAD_M,
+  RING_RADIUS,
   STEER_FULL_DEG,
   STEER_TICK_LEN,
 } from "./constants";
@@ -25,6 +28,7 @@ import type { CutMarker, StoredLap } from "./lineRecorder";
 import type { Rect } from "./overviewInset";
 import {
   CAR_MARKER,
+  GHOST_MARKER,
   HOVERED_GREY_LAP,
   INVALID_TIME,
   SECTOR_EDGE_HOVER,
@@ -64,7 +68,9 @@ type MarkerDeps = {
   recordingsVersionRef: React.RefObject<number>;
   lapsRef: React.RefObject<LapRecord[]>;
   scrubRef: React.RefObject<ScrubPoint | null>;
+  referenceRef: React.RefObject<LapRecording | null>;
   dotWorld: (frame: TelemetryFrame) => { x: number; z: number };
+  dotLapTime: (frame: TelemetryFrame) => number | null;
 };
 
 export const createMarkers = ({
@@ -80,7 +86,9 @@ export const createMarkers = ({
   recordingsVersionRef,
   lapsRef,
   scrubRef,
+  referenceRef,
   dotWorld,
+  dotLapTime,
 }: MarkerDeps) => {
   const outwardScreen = (project: Project, anchor: Anchor) => {
     const a = project(anchor);
@@ -181,7 +189,12 @@ export const createMarkers = ({
     sectorOwnersRef.current = sectorOwners(recordings, laps, division.bounds);
   };
 
-  const drawRing = (px: number, py: number, color: string) => {
+  const drawRing = (
+    px: number,
+    py: number,
+    color: string,
+    radius = RING_RADIUS,
+  ) => {
     for (const [style, width] of [
       [SURFACE, 4.5],
       [color, 2.5],
@@ -189,7 +202,7 @@ export const createMarkers = ({
       ctx.strokeStyle = style;
       ctx.lineWidth = width;
       ctx.beginPath();
-      ctx.arc(px, py, 8, 0, Math.PI * 2);
+      ctx.arc(px, py, radius, 0, Math.PI * 2);
       ctx.stroke();
     }
   };
@@ -293,6 +306,23 @@ export const createMarkers = ({
     return screenAngle(project, headingFrom, headingTo);
   };
 
+  let ghostLap: LapRecording | null = null;
+  let ghostAt: ReturnType<typeof positionByTime> | null = null;
+
+  const drawGhost = (project: Project, frame: TelemetryFrame) => {
+    const reference = referenceRef.current;
+    if (reference !== ghostLap) {
+      ghostLap = reference;
+      ghostAt = reference && positionByTime(reference.samples);
+    }
+    const lapTimeMs = dotLapTime(frame);
+    if (!ghostAt || lapTimeMs === null) return;
+    const pos = ghostAt(lapTimeMs);
+    if (!pos) return;
+    const { px, py } = project(pos);
+    drawRing(px, py, GHOST_MARKER, GHOST_RADIUS);
+  };
+
   const drawDot = (project: Project, frame: TelemetryFrame) => {
     const pos = dotWorld(frame);
     trackHeading(pos);
@@ -355,6 +385,7 @@ export const createMarkers = ({
     drawScrubSector,
     drawScrubMarker,
     drawCutMarkers,
+    drawGhost,
     drawDot,
   };
 };

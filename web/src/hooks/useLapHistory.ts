@@ -164,6 +164,7 @@ export const stepLapLog = (
 export type LapHistory = {
   lapsRef: React.RefObject<LapRecord[]>;
   currentLapInvalidRef: React.RefObject<boolean>;
+  currentLapPittedRef: React.RefObject<boolean>;
   settledRef: React.RefObject<SettledLapLog>;
 };
 
@@ -175,6 +176,7 @@ export const useLapHistory = (
   const logRef = useRef<LapLogState | null>(null);
   const lapsRef = useRef<LapRecord[]>([]);
   const currentLapInvalidRef = useRef(false);
+  const currentLapPittedRef = useRef(false);
   const settledRef = useRef<SettledLapLog>({ lapCount: 0, bestLapMs: 0 });
 
   useEffect(() => {
@@ -186,8 +188,9 @@ export const useLapHistory = (
     logRef.current = log;
     lapsRef.current = log.laps;
     currentLapInvalidRef.current = log.cutDuring;
+    currentLapPittedRef.current = log.pitDuring;
     settledRef.current = log.settled;
   }, [telemetry, cutsRef, cutSeq]);
 
-  return { lapsRef, currentLapInvalidRef, settledRef };
+  return { lapsRef, currentLapInvalidRef, currentLapPittedRef, settledRef };
 };

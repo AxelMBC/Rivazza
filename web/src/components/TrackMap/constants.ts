@@ -2,6 +2,8 @@ import type { Zoom } from "./overviewInset";
 
 export const PADDING = 24;
 export const DOT_RADIUS = 7;
+export const RING_RADIUS = 8;
+export const GHOST_RADIUS = 4.5;
 // AC positions are millimetric, so anchors this far apart give a stable heading
 // with no angular smoothing.
 export const HEADING_BASELINE_M = 0.75;

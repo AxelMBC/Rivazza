@@ -44,7 +44,7 @@ export const drawScrubOverlay = (
   ctx: CanvasRenderingContext2D,
   pos: number,
   sel: LapRecording,
-  ref: LapRecording | null,
+  reference: { recording: LapRecording; name: string } | null,
   division: SectorDivision,
   owners: readonly (SectorOwner | null)[],
   width: number,
@@ -98,7 +98,11 @@ export const drawScrubOverlay = (
 
   type Seg = { text: string; color: string };
   const rows: Seg[][] = [];
-  const rowFor = (rec: LapRecording, color: string): Seg[] | null => {
+  const rowFor = (
+    rec: LapRecording,
+    name: string,
+    color: string,
+  ): Seg[] | null => {
     const s = sampleNear(rec.samples, pos);
     if (!s) return null;
     const pedal: Seg =
@@ -115,16 +119,17 @@ export const drawScrubOverlay = (
           : { text: " · coast", color: COAST_TEXT };
     return [
       {
-        text: `Lap ${rec.lap} · ${Math.round(s.speedKmh)} km/h · ${formatGearCompact(s.gear)}`,
+        text: `${name} · ${Math.round(s.speedKmh)} km/h · ${formatGearCompact(s.gear)}`,
         color,
       },
       pedal,
     ];
   };
-  const selRow = rowFor(sel, lapColor(sel.lap));
+  const selRow = rowFor(sel, `Lap ${sel.lap}`, lapColor(sel.lap));
   if (selRow) rows.push(selRow);
-  if (ref && ref !== sel) {
-    const refRow = rowFor(ref, "rgba(255, 255, 255, 0.65)");
+  if (reference && reference.recording !== sel) {
+    const ref = reference.recording;
+    const refRow = rowFor(ref, reference.name, "rgba(255, 255, 255, 0.65)");
     if (refRow) rows.push(refRow);
     const tSel = interpolateTimeAt(sel.samples, pos);
     const tRef = interpolateTimeAt(ref.samples, pos);

@@ -7,12 +7,13 @@ import { LapTimes } from "./components/LapTimes";
 import { LastCorner } from "./components/LastCorner";
 import { SessionHeader } from "./components/SessionHeader";
 import { TrackMap } from "./components/TrackMap";
+import { useAllTimeBest } from "./hooks/useAllTimeBest";
 import { useInputHistory } from "./hooks/useInputHistory";
 import { useLapHistory } from "./hooks/useLapHistory";
 import { useLapRecordings } from "./hooks/useLapRecordings";
 import { useTelemetry, type ConnectionStatus } from "./hooks/useTelemetry";
 import { IS_DEMO } from "./lib/demo";
-import { resolveReference, type ScrubPoint } from "./lib/lapAnalysis";
+import { sessionBestLap, type ScrubPoint } from "./lib/lapAnalysis";
 import { sessionDivision } from "./lib/sectorDivision";
 
 const DemoLoadingScreen = () => (
@@ -83,6 +84,7 @@ const App = () => {
   const {
     lapsRef: lapHistoryRef,
     currentLapInvalidRef,
+    currentLapPittedRef,
     settledRef,
   } = useLapHistory(telemetry, cutsRef, cutSeq);
   const {
@@ -91,9 +93,9 @@ const App = () => {
     version: recVersion,
   } = useLapRecordings(subscribeFrame, session, lapHistoryRef);
 
-  const reference = resolveReference(
-    recordingsRef.current,
-    lapHistoryRef.current,
+  const reference = useAllTimeBest(
+    session,
+    sessionBestLap(recordingsRef.current, lapHistoryRef.current),
   );
 
   return (
@@ -123,6 +125,9 @@ const App = () => {
               analysisLapRef={analysisLapRef}
               recordingsRef={recordingsRef}
               recordingsVersion={recVersion}
+              reference={reference}
+              currentLapRef={currentRef}
+              currentLapPittedRef={currentLapPittedRef}
               className="lg:col-start-2 lg:row-span-4 lg:row-start-1"
             />
           </div>
@@ -158,6 +163,7 @@ const App = () => {
           <LapAnalysis
             recordingsRef={recordingsRef}
             version={recVersion}
+            reference={reference}
             lapsRef={lapHistoryRef}
             division={division}
             scrubRef={scrubRef}
