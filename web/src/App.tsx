@@ -7,7 +7,6 @@ import { LapTimes } from "./components/LapTimes";
 import { LastCorner } from "./components/LastCorner";
 import { SessionHeader } from "./components/SessionHeader";
 import { TrackMap } from "./components/TrackMap";
-import { useAllTimeBest } from "./hooks/useAllTimeBest";
 import { useInputHistory } from "./hooks/useInputHistory";
 import { useLapHistory } from "./hooks/useLapHistory";
 import { useLapRecordings } from "./hooks/useLapRecordings";
@@ -93,9 +92,9 @@ const App = () => {
     version: recVersion,
   } = useLapRecordings(subscribeFrame, session, lapHistoryRef);
 
-  const reference = useAllTimeBest(
-    session,
-    sessionBestLap(recordingsRef.current, lapHistoryRef.current),
+  const reference = sessionBestLap(
+    recordingsRef.current,
+    lapHistoryRef.current,
   );
 
   return (

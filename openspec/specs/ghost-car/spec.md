@@ -9,7 +9,7 @@ Show on the track map where the reference lap was at the current lap time, as a 
 ### Requirement: Ghost of the reference lap on the track map
 The track map SHALL draw a ghost dot where the reference lap was at the current lap's elapsed time, so its distance from the car shows the gap on track.
 
-The position SHALL be interpolated between the reference samples on either side of that time, and samples recorded at the start of the lap with the previous lap's clock SHALL NOT affect it. While the follow camera draws the car behind the live stream, the ghost SHALL use the lap time belonging to the drawn car position, so both are shown at the same moment. The ghost SHALL work in every projection mode, including mirrored ones.
+The ghost's reference lap SHALL be exactly the live delta's reference, the session's fastest valid complete lap, so the ghost and the delta always describe the same gap. The position SHALL be interpolated between the reference samples on either side of that time, and samples recorded at the start of the lap with the previous lap's clock SHALL NOT affect it. While the follow camera draws the car behind the live stream, the ghost SHALL use the lap time belonging to the drawn car position, so both are shown at the same moment. The ghost SHALL work in every projection mode, including mirrored ones.
 
 #### Scenario: Car behind its best lap
 - **WHEN** the live delta reads +0.50
@@ -25,7 +25,11 @@ The position SHALL be interpolated between the reference samples on either side 
 
 #### Scenario: New reference
 - **WHEN** a faster valid lap becomes the reference
-- **THEN** the ghost follows that lap from then on
+- **THEN** the ghost follows that lap from then on, and the live delta compares with that same lap
+
+#### Scenario: Session restart
+- **WHEN** the session restarts after a valid lap was set
+- **THEN** there is no ghost until a valid complete lap is recorded after the restart
 
 ### Requirement: Ghost shows only when the comparison is meaningful
 The ghost SHALL be drawn only while a reference exists, the current lap's trace began at the start/finish line, the car has not been in the pit lane during the current lap, and the lap time falls within the reference lap's trace. Otherwise it SHALL NOT be drawn. An invalidated current lap SHALL keep its ghost.
@@ -64,6 +68,6 @@ The ghost SHALL add no animation loop or timer, and the only repaint it adds SHA
 - **WHEN** telemetry stops and nothing else is moving on the map
 - **THEN** the ghost holds its position and the map stops repainting
 
-#### Scenario: Saved lap loads while paused
-- **WHEN** the saved lap finishes loading while no telemetry is arriving
-- **THEN** the map repaints once
+#### Scenario: Reference changes
+- **WHEN** a lap just completed becomes the reference
+- **THEN** the map repaints with the new ghost and key, with no loop or timer of its own

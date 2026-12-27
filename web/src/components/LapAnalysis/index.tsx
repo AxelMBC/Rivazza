@@ -14,7 +14,6 @@ import {
   latestComplete,
   SECTOR_COUNT,
   sectorOwners,
-  sessionBestLap,
   theoreticalBestMs,
   type ScrubPoint,
 } from "../../lib/lapAnalysis";
@@ -29,12 +28,6 @@ import { drawScrubOverlay } from "./scrubOverlay";
 import { createTraceLayer } from "./traceLayer";
 
 const THEORETICAL_BEST_BOUNDS = equalDivision(SECTOR_COUNT).bounds;
-
-const referenceName = (
-  reference: LapRecording,
-  recordings: readonly LapRecording[],
-): string =>
-  recordings.includes(reference) ? `Lap ${reference.lap}` : "All-time best";
 
 type Props = {
   recordingsRef: React.RefObject<LapRecording[]>;
@@ -164,10 +157,7 @@ export const LapAnalysis = ({
           ctx,
           scrubPosRef.current,
           sel,
-          ref && {
-            recording: ref,
-            name: referenceName(ref, recordingsRef.current),
-          },
+          ref,
           division,
           ownersRef.current,
           width,
@@ -188,7 +178,7 @@ export const LapAnalysis = ({
       detachScrub();
       scrubRef.current = null;
     };
-  }, [scrubRef, recordingsRef, division]);
+  }, [scrubRef, division]);
 
   const selectedTag =
     selected === null
@@ -217,11 +207,7 @@ export const LapAnalysis = ({
                     {selectedTag && ` (${selectedTag.text})`}
                   </span>
                   {reference && reference !== selected && (
-                    <>
-                      {" "}
-                      vs {referenceName(reference, recordings)}
-                      {recordings.includes(reference) && " (ref)"}
-                    </>
+                    <> vs Lap {reference.lap} (ref)</>
                   )}
                 </>
               ) : (
@@ -253,7 +239,7 @@ export const LapAnalysis = ({
               reviewableLaps={reviewableLaps}
               laps={laps}
               selected={selected}
-              sessionBest={sessionBestLap(recordings, laps)}
+              sessionBest={reference}
               onSelect={setSelectedLap}
             />
           )}

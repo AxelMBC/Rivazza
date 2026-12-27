@@ -172,13 +172,10 @@ re-handshake — restarts are detected by the lap counter or lap clock running b
 signature declared once in `classifyLapTransition` (`web/src/lib/lapTransition.ts`) and shared by
 `useLapHistory`, `useLapRecordings`, and `TrackMap` (`TrackMap/lineRecorder.ts`).
 
-**Reference lap (`web/src/hooks/useAllTimeBest.ts`).** `App` passes one `reference` to every consumer: the
-all-time best, the faster of the lap saved for this driver/car/track/layout and the session's best
-(`sessionBestLap` over `useLapRecordings`). It survives restarts. `web/src/lib/bestLapStore.ts` keeps one lap per
-combination in IndexedDB, comparing and writing in one transaction; bump its `DB_VERSION` whenever `LapRecording`
-or its samples change shape. Demo builds never touch storage, and a storage failure leaves the best in memory.
-Session statistics (Best-lap tile, lap lists, session best, theoretical best, sector owners) never read a saved
-lap. A saved lap's number means nothing here: test `recordings.includes(reference)`, never `reference.lap`.
+**Reference lap (`sessionBestLap` in `web/src/lib/lapAnalysis.ts`).** `App` passes one `reference` to every
+consumer: the session's fastest valid complete lap, over `useLapRecordings` and the lap log, so the delta and the
+ghost agree with the Best-lap tile. A restart or a new session clears it along with the recordings, and until the
+next valid complete lap the comparisons show placeholders. Laps live in memory only; nothing is saved in the browser.
 
 **Last-corner card (`web/src/components/LastCorner/`).** Grades each braking zone once, at corner exit, and holds
 the result until the next one. Corners come from the pedals and speed (`corner.ts`, one pure stepper run over live
