@@ -1,5 +1,7 @@
 import { useMemo, useRef } from "react";
 
+import { DayHistory } from "./components/DayHistory";
+import { useDayCards } from "./components/DayHistory/useDayCards";
 import { DriverInputs } from "./components/DriverInputs";
 import { InstrumentCluster } from "./components/InstrumentCluster";
 import { LapAnalysis } from "./components/LapAnalysis";
@@ -7,6 +9,7 @@ import { LapTimes } from "./components/LapTimes";
 import { LastCorner } from "./components/LastCorner";
 import { SessionHeader } from "./components/SessionHeader";
 import { TrackMap } from "./components/TrackMap";
+import { useDayHistoryRecorder } from "./hooks/useDayHistoryRecorder";
 import { useInputHistory } from "./hooks/useInputHistory";
 import { useLapHistory } from "./hooks/useLapHistory";
 import { useLapRecordings } from "./hooks/useLapRecordings";
@@ -46,20 +49,45 @@ const MismatchScreen = () => (
   </div>
 );
 
-const WaitingScreen = ({ status }: { status: ConnectionStatus }) => (
-  <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
-    <p className="text-2xl font-semibold text-ink-secondary">
-      {status === "connecting"
-        ? "Connecting to telemetry bridge…"
-        : "Waiting for Assetto Corsa"}
-    </p>
-    <p className="max-w-md text-sm text-ink-muted">
-      {status === "connecting"
-        ? "Make sure the bridge is running (npm run dev starts it alongside this app)."
-        : "Start Assetto Corsa and enter a session — the dashboard will light up automatically."}
-    </p>
-  </div>
-);
+const WaitingScreen = ({ status }: { status: ConnectionStatus }) => {
+  const { history, now } = useDayCards();
+  const isConnecting = status === "connecting";
+  const title = isConnecting
+    ? "Connecting to telemetry bridge…"
+    : "Waiting for Assetto Corsa";
+  const instruction = isConnecting
+    ? "Make sure the bridge is running (npm run dev starts it alongside this app)."
+    : "Start Assetto Corsa and enter a session — the dashboard will light up automatically.";
+
+  if (history.status === "loading") return null;
+
+  if (history.status === "ready" && history.cards.length > 0)
+    return (
+      <main className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-3 lg:overflow-hidden lg:p-4">
+        <p className="shrink-0 text-sm text-ink-muted">
+          <span
+            className={`mr-2 inline-block size-2 rounded-full ${isConnecting ? "bg-ink-muted" : "bg-warning"}`}
+          />
+          <span className="font-semibold text-ink-secondary">{title}</span>
+          {" · "}
+          {instruction}
+        </p>
+        <DayHistory cards={history.cards} now={now} />
+      </main>
+    );
+
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
+      <p className="text-2xl font-semibold text-ink-secondary">{title}</p>
+      <p className="max-w-md text-sm text-ink-muted">{instruction}</p>
+      {history.status === "ready" && (
+        <p className="max-w-md text-sm text-ink-muted">
+          Your finished laps will appear here and stay for 24 hours.
+        </p>
+      )}
+    </div>
+  );
+};
 
 const App = () => {
   const hoveredLapRef = useRef<number | null>(null);
@@ -86,11 +114,9 @@ const App = () => {
     currentLapPittedRef,
     settledRef,
   } = useLapHistory(telemetry, cutsRef, cutSeq);
-  const {
-    recordingsRef,
-    currentRef,
-    version: recVersion,
-  } = useLapRecordings(subscribeFrame, session, lapHistoryRef);
+  const recordings = useLapRecordings(subscribeFrame, session, lapHistoryRef);
+  const { recordingsRef, currentRef, version: recVersion } = recordings;
+  useDayHistoryRecorder(session, telemetry, lapHistoryRef, recordings);
 
   const reference = sessionBestLap(
     recordingsRef.current,
@@ -161,7 +187,6 @@ const App = () => {
 
           <LapAnalysis
             recordingsRef={recordingsRef}
-            version={recVersion}
             reference={reference}
             lapsRef={lapHistoryRef}
             division={division}

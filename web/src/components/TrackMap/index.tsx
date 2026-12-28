@@ -1,11 +1,13 @@
 import type { CutEvent, SessionInfo, TelemetryFrame } from "@rivazza/protocol";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { LapRecord } from "../../hooks/useLapHistory";
 import type { LapRecording } from "../../hooks/useLapRecordings";
 import type { Telemetry } from "../../hooks/useTelemetry";
 import { sizeToDevice } from "../../lib/canvas";
+import { CLICK_MODE } from "../../lib/interaction";
 import type { ScrubPoint, SectorOwner } from "../../lib/lapAnalysis";
+import { LIVE_LAP_NAMES, type LapNames } from "../../lib/lapNames";
 import type { SectorDivision } from "../../lib/sectorDivision";
 import { hasCoarsePointer } from "../../lib/touch";
 
@@ -45,11 +47,12 @@ import {
   zoomed,
   type Project,
 } from "./projection";
+import { storedLapOf } from "./storedLap";
 import { buildTrackGeometry, type View } from "./trackGeometry";
 import { useFollowControl } from "./useFollowControl";
 
 type Props = {
-  session: SessionInfo;
+  session: Pick<SessionInfo, "meta" | "edges" | "lanes">;
   division: SectorDivision;
   telemetryRef: React.RefObject<TelemetryFrame | null>;
   subscribeFrame: Telemetry["subscribeFrame"];
@@ -63,6 +66,9 @@ type Props = {
   reference: LapRecording | null;
   currentLapRef: React.RefObject<LapRecording>;
   currentLapPittedRef: React.RefObject<boolean>;
+  // Finished laps to draw in place of a live stream, fastest first.
+  review?: { laps: readonly LapRecording[]; selected: LapRecording | null };
+  lapNames?: LapNames;
   className?: string;
 };
 
@@ -81,6 +87,8 @@ export const TrackMap = ({
   reference,
   currentLapRef,
   currentLapPittedRef,
+  review,
+  lapNames = LIVE_LAP_NAMES,
   className = "",
 }: Props) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -112,6 +120,19 @@ export const TrackMap = ({
   }, [lines, follow]);
 
   useEffect(() => resetLines(), [session, resetLines]);
+
+  const clickMode = CLICK_MODE || review !== undefined;
+  const reviewedLaps = review?.laps;
+  const reviewedLap = review?.selected?.lap ?? null;
+  // Fastest last: the last lap is drawn on top and heads the legend.
+  const storedReview = useMemo(
+    () => reviewedLaps?.map(storedLapOf).reverse(),
+    [reviewedLaps],
+  );
+  // Must stay after the session reset, which would wipe what this loads.
+  useEffect(() => {
+    if (storedReview) lines.load(storedReview, reviewedLap);
+  }, [session, storedReview, reviewedLap, lines]);
 
   useEffect(
     () =>
@@ -189,6 +210,7 @@ export const TrackMap = ({
     } = createMarkers({
       ctx,
       division,
+      lapNames,
       sectorEdges,
       sectorLabels,
       sectorTicks,
@@ -242,6 +264,7 @@ export const TrackMap = ({
       mouseRef,
       previousLapsRef,
       lapsRef,
+      lapNames,
       insetRef,
       cameraDrivesView,
     });
@@ -267,8 +290,9 @@ export const TrackMap = ({
       renderCurrentLayer(project, projKey, width, height, dpr);
       blitLayer(currentLayer);
       drawCurrentTail(project);
-      if (focus >= 0) {
-        const entry = laps[focus];
+      const entry = laps[focus];
+      const keepsPedalColors = entry?.samples === currentRef.current;
+      if (entry && !keepsPedalColors) {
         entry.path ??= buildLapPath(entry.samples);
         const aff = affineOf(project);
         const color = storedLapColor(laps, focus, HOVERED_GREY_LAP);
@@ -286,7 +310,11 @@ export const TrackMap = ({
     };
 
     const syncLegend = () => {
-      const entries = legendEntries(previousLapsRef.current, lapsRef.current);
+      const entries = legendEntries(
+        previousLapsRef.current,
+        lapsRef.current,
+        lapNames,
+      );
       const key = legendKey(entries);
       if (key !== legendKeyRef.current) {
         legendKeyRef.current = key;
@@ -347,6 +375,7 @@ export const TrackMap = ({
         scrub,
         analysisLap,
         recVersion,
+        lines.lapsVersion(),
         referenceRef.current,
         width,
         height,
@@ -399,7 +428,7 @@ export const TrackMap = ({
 
       const nothingDrivenYet =
         currentRef.current.length < 2 && previousLapsRef.current.length === 0;
-      if (!frame || nothingDrivenYet) {
+      if (nothingDrivenYet) {
         fallbackEasing = false;
         return;
       }
@@ -420,11 +449,13 @@ export const TrackMap = ({
       const zm = zoomRef.current;
       const projKey = `f|${width}x${height}@${dpr}|${zm.level},${zm.ox},${zm.oy}|${view.cx},${view.cz},${view.ex},${view.ez}`;
       drawLaps(project, projKey, width, height, dpr);
+      if (!frame) return;
       drawGhost(project, frame);
       drawDot(project, frame);
     };
 
     const detachGestures = attachGestures(canvas, {
+      clickMode,
       insetRef,
       mouseRef,
       zoomRef,
@@ -455,6 +486,8 @@ export const TrackMap = ({
     recordingsRef,
     currentLapRef,
     currentLapPittedRef,
+    lapNames,
+    clickMode,
     follow,
     lines,
   ]);

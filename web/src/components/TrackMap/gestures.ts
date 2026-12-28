@@ -1,4 +1,3 @@
-import { CLICK_MODE } from "../../lib/interaction";
 import { TAP_SLOP_PX } from "../../lib/touch";
 
 import {
@@ -18,6 +17,7 @@ import {
 import type { FollowState } from "./useFollowControl";
 
 type GestureDeps = {
+  clickMode: boolean;
   insetRef: React.RefObject<Inset | null>;
   mouseRef: React.RefObject<Point | null>;
   zoomRef: React.RefObject<Zoom>;
@@ -32,6 +32,7 @@ type GestureDeps = {
 export const attachGestures = (
   canvas: HTMLCanvasElement,
   {
+    clickMode,
     insetRef,
     mouseRef,
     zoomRef,
@@ -61,7 +62,7 @@ export const attachGestures = (
     insetDwellAnchor = null;
   };
   const trackInsetDwell = (p: Point) => {
-    if (CLICK_MODE || !insetRef.current || !insideRect(insetRef.current, p)) {
+    if (clickMode || !insetRef.current || !insideRect(insetRef.current, p)) {
       cancelInsetDwell();
       return;
     }
@@ -246,7 +247,7 @@ export const attachGestures = (
   canvas.addEventListener("touchmove", onTouchMove, { passive: false });
   canvas.addEventListener("touchend", onTouchEnd, { passive: false });
   canvas.addEventListener("touchcancel", onTouchEnd, { passive: false });
-  if (CLICK_MODE) canvas.addEventListener("click", onClick);
+  if (clickMode) canvas.addEventListener("click", onClick);
 
   return () => {
     canvas.removeEventListener("mousemove", onMouseMove);

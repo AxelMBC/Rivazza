@@ -6,6 +6,7 @@ import {
   type SectorOwner,
 } from "../../lib/lapAnalysis";
 import { lapColor } from "../../lib/lapColors";
+import type { LapNames } from "../../lib/lapNames";
 import {
   sectorIndexAt,
   sectorLabel,
@@ -47,6 +48,7 @@ export const drawScrubOverlay = (
   ref: LapRecording | null,
   division: SectorDivision,
   owners: readonly (SectorOwner | null)[],
+  lapNames: LapNames,
   width: number,
   height: number,
 ) => {
@@ -73,7 +75,7 @@ export const drawScrubOverlay = (
 
   const owner = owners[slice];
   if (owner) {
-    const lapPart = `Lap ${owner.lap} · `;
+    const lapPart = `${lapNames.full(owner.lap)} · `;
     const tail = `${(owner.timeMs / 1000).toFixed(3)}${owner.invalid ? " inv" : ""}`;
     ctx.font = "10px system-ui";
     const captionEnd =
@@ -115,7 +117,7 @@ export const drawScrubOverlay = (
           : { text: " · coast", color: COAST_TEXT };
     return [
       {
-        text: `Lap ${rec.lap} · ${Math.round(s.speedKmh)} km/h · ${formatGearCompact(s.gear)}`,
+        text: `${lapNames.full(rec.lap)} · ${Math.round(s.speedKmh)} km/h · ${formatGearCompact(s.gear)}`,
         color,
       },
       pedal,

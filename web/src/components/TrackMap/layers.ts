@@ -11,7 +11,7 @@ import {
   TIP_HOLDBACK,
 } from "./constants";
 import { storedLapColor } from "./legend";
-import type { Sample, StoredLap } from "./lineRecorder";
+import type { StoredLap } from "./lineRecorder";
 import type { Markers } from "./markers";
 import {
   baseToInset,
@@ -44,6 +44,7 @@ import {
   strokeWorldPath,
   type Project,
 } from "./projection";
+import type { Sample } from "./storedLap";
 import type { Anchor } from "./trackGeometry";
 
 type LayerDeps = {
@@ -233,7 +234,8 @@ export const createLayers = ({
     dpr: number,
   ) => {
     const samples = currentRef.current;
-    const layerLen = Math.max(0, samples.length - TIP_HOLDBACK);
+    const holdback = telemetryRef.current ? TIP_HOLDBACK : 0;
+    const layerLen = Math.max(0, samples.length - holdback);
     const newLap = samples !== cachedSamples;
     if (newLap) {
       cachedSamples = samples;

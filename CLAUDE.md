@@ -175,7 +175,21 @@ signature declared once in `classifyLapTransition` (`web/src/lib/lapTransition.t
 **Reference lap (`sessionBestLap` in `web/src/lib/lapAnalysis.ts`).** `App` passes one `reference` to every
 consumer: the session's fastest valid complete lap, over `useLapRecordings` and the lap log, so the delta and the
 ghost agree with the Best-lap tile. A restart or a new session clears it along with the recordings, and until the
-next valid complete lap the comparisons show placeholders. Laps live in memory only; nothing is saved in the browser.
+next valid complete lap the comparisons show placeholders. Saved laps (below) never feed it.
+
+**Day history (`web/src/lib/dayHistory.ts`, `lib/lapStore.ts`).** The live build saves every finished lap to
+IndexedDB (`rivazza`), one card per local day, driver, car, track and layout; only a card's three fastest valid
+complete laps keep their trace, packed as one `Float32Array` per field. `useDayHistoryRecorder` saves a lap once the
+lap log and the recordings both hold it. A card is deleted 24 h after its last lap. The rules are pure and tested in
+`dayHistory.ts`; `lapStore.ts` only moves data, and its `DB_VERSION` must be bumped whenever a stored shape changes
+(the upgrade drops everything). Nothing live reads the history, a storage failure is logged once and otherwise
+ignored, and the demo build never opens the database. `components/DayHistory/` is the review screen that `App`'s
+`WaitingScreen` shows between sessions. It selects by click, unlike the live dashboard: no session means no game focus
+to steal, so the header badge reads "Click mode" until one starts. A saved lap's
+rank (1-3) stands in for its lap number, with the text supplied by a `LapNames` pair (`lib/lapNames.ts`).
+
+**Lap traces (`web/src/components/LapTraces/`).** The speed / pedal / delta canvas and its scrubbing, a controlled
+component shared by the live `LapAnalysis` panel and the day history.
 
 **Last-corner card (`web/src/components/LastCorner/`).** Grades each braking zone once, at corner exit, and holds
 the result until the next one. Corners come from the pedals and speed (`corner.ts`, one pure stepper run over live
@@ -201,6 +215,11 @@ lap time. While following, the camera draws the car ~120 ms late, so its trail c
 the position up to two frames before it restarts the lap clock: `positionByTime` skips those samples in the
 reference, and `comparableLapTime` hides the ghost for a new trace's first samples, so it never jumps at the line,
 and for any lap that touched the pit lane.
+
+**Reviewing without a live stream.** `TrackMap`'s optional `review` prop loads finished laps into the line recorder
+(`load`); the selected one also becomes the current line, so it gets the pedal colors. The load effect must stay after
+the session-reset effect. With no telemetry frame there is no car, ghost or follow button, and no samples are held back
+from the end of the line.
 
 **TrackMap's layout.** `index.tsx` is wiring: it owns the one rAF loop and its one dirty-gate
 expression, and every other job is a sibling module. State that must outlive the render effect

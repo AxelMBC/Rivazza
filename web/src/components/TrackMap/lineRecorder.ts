@@ -2,22 +2,9 @@ import type { CutEvent, TelemetryFrame } from "@rivazza/protocol";
 
 import { classifyLapTransition } from "../../lib/lapTransition";
 
-import {
-  MAX_LAPS,
-  MAX_SAMPLES,
-  SAMPLE_SPACING,
-  TELEPORT_DIST,
-} from "./constants";
+import { MAX_LAPS, MAX_SAMPLES, SAMPLE_SPACING } from "./constants";
+import { isTeleport, type Sample } from "./storedLap";
 
-export type Sample = {
-  x: number;
-  z: number;
-  gas: number;
-  brake: number;
-  speedKmh: number;
-  gear: number;
-  jump: boolean;
-};
 export type CutMarker = { x: number; z: number };
 export type StoredLap = {
   lap: number;
@@ -55,6 +42,23 @@ export const createLineRecorder = () => {
     lapTime = 0;
     boundsRef.current = freshBounds();
     anchorRef.current = null;
+    lapsVersion++;
+  };
+
+  const growBounds = ({ x, z }: { x: number; z: number }) => {
+    const b = boundsRef.current;
+    b.minX = Math.min(b.minX, x);
+    b.maxX = Math.max(b.maxX, x);
+    b.minZ = Math.min(b.minZ, z);
+    b.maxZ = Math.max(b.maxZ, z);
+  };
+
+  const load = (laps: StoredLap[], selectedLap: number | null) => {
+    previousLapsRef.current = laps;
+    currentRef.current =
+      laps.find((stored) => stored.lap === selectedLap)?.samples ?? [];
+    boundsRef.current = freshBounds();
+    for (const { samples } of laps) samples.forEach(growBounds);
     lapsVersion++;
   };
 
@@ -116,13 +120,9 @@ export const createLineRecorder = () => {
         brake: frame.brake,
         speedKmh: frame.speedKmh,
         gear: frame.gear,
-        jump: !!last && moved > TELEPORT_DIST,
+        jump: !!last && isTeleport(moved),
       });
-      const b = boundsRef.current;
-      b.minX = Math.min(b.minX, frame.x);
-      b.maxX = Math.max(b.maxX, frame.x);
-      b.minZ = Math.min(b.minZ, frame.z);
-      b.maxZ = Math.max(b.maxZ, frame.z);
+      growBounds(frame);
     }
   };
 
@@ -134,6 +134,7 @@ export const createLineRecorder = () => {
     anchorRef,
     lapsVersion: () => lapsVersion,
     reset,
+    load,
     ingest,
   };
 };

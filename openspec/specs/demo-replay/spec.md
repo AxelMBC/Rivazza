@@ -41,7 +41,7 @@ The web app SHALL enter demo replay mode only when the Vite build-time flag `VIT
 
 ### Requirement: Demo builds interact by click
 
-A demo-replay build SHALL drive its controls by a single click, and SHALL disarm the hover paths those controls use in a live build. The selection SHALL be derived from the same build-time demo flag rather than a second flag or a runtime setting, so a live build can never be configured into click mode.
+A demo-replay build SHALL drive its controls by a single click, and SHALL disarm the hover paths those controls use in a live build. The selection SHALL be derived from the same build-time demo flag rather than a second flag or a runtime setting, so a live session can never be configured into click mode. The saved-lap history a live build shows while no session is running is driven by click on its own account (see `saved-lap-review`).
 
 The controls in scope are the track map's follow-camera button, the session lap-list flyout, the lap-analysis panel, and the instrument cluster's tyre overlay. Each SHALL open or activate on the first click and close or deactivate on a second, and SHALL remain in its new state when the pointer moves away.
 
@@ -125,7 +125,7 @@ While demo mode is active and no session has been established yet, the dashboard
 
 In its place the demo build SHALL show a loading indicator (a spinner or equivalent motion cue with brief accompanying text) while the recording is being fetched and parsed. When the recording cannot be loaded, contains no messages, or was captured under a different protocol version than the build's own, the demo build SHALL show a demo-specific failure message describing that the recorded session is unavailable, with no instruction the viewer cannot act on, and SHALL stop replaying. The live build's version-mismatch screen SHALL never appear in a demo build.
 
-Once the replay establishes a session the pre-session state SHALL disappear and the dashboard SHALL render exactly as it does today. Non-demo builds SHALL render their connecting and waiting screens unchanged.
+Once the replay establishes a session the pre-session state SHALL disappear and the dashboard SHALL render exactly as it does today. Non-demo builds SHALL render their own connecting and waiting screens, never the demo's.
 
 #### Scenario: Recording is loading
 
@@ -150,4 +150,15 @@ Once the replay establishes a session the pre-session state SHALL disappear and 
 #### Scenario: Live build unaffected
 
 - **WHEN** the app runs without `VITE_DEMO_MODE` and no session exists
-- **THEN** the existing "Connecting to telemetry bridge…" and "Waiting for Assetto Corsa" screens render exactly as before this change
+- **THEN** the existing "Connecting to telemetry bridge…" and "Waiting for Assetto Corsa" screens render, with the day's lap history when saved laps exist, and none of the demo's messages appear
+
+### Requirement: Demo builds keep no lap history
+A demo build SHALL NOT save laps, create or open the lap history's browser storage, or show the history in any state, including while loading, when the recording is unavailable, and between replay loops. This SHALL follow from the same build-time demo flag as the rest of demo mode.
+
+#### Scenario: Portfolio visitor
+- **WHEN** a visitor watches the hosted demo through several complete laps and a replay loop
+- **THEN** no history appears and the browser holds no lap history database for the site
+
+#### Scenario: Recording unavailable
+- **WHEN** the demo's recording cannot be loaded
+- **THEN** the demo's unavailable message is shown, with no history

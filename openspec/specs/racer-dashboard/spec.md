@@ -230,7 +230,7 @@ The dashboard SHALL show the current steering input as a horizontal indicator ce
 - **THEN** the indicator deflects to the left proportionally
 
 ### Requirement: Motorsport visual restyle
-The dashboard layout SHALL be reorganized into a dense, race-engineering style: instrument cluster and lap timing prominent, track map dominant, G-meter and steering as supporting panels, using the existing dark theme tokens with tabular numerals for all timing and numeric readouts. The pre-session waiting screen behavior SHALL remain unchanged.
+The dashboard layout SHALL be reorganized into a dense, race-engineering style: instrument cluster and lap timing prominent, track map dominant, G-meter and steering as supporting panels, using the existing dark theme tokens with tabular numerals for all timing and numeric readouts. Before a session, the live build SHALL show its waiting message, or the day's lap history when there is one (see `saved-lap-review`).
 
 On the desktop layout (at and above the large breakpoint) the sidebar SHALL be arranged, top to bottom, as: the instrument cluster, laid out as the compact strip defined by the "Cluster is a compact strip" requirement; the lap-timing block, led by the live sector-delta strip with the lap-timing tiles beneath it; the last-corner card, at a fixed height; and a single supporting card holding the G-force meter, with the wheel-slip car glyph drawn behind it, and the steering indicator as a single full-width row along its bottom. The supporting card SHALL be the sidebar's only element whose height follows the available space — it fills what the fixed-height elements leave, and the meter resizes with it — so the sidebar never needs to scroll. When that leftover height is too small for a legible meter (a card slot below about 160 px), the G-force meter SHALL hide rather than render collapsed rings, and the card SHALL show the steering row alone, led by the compact car glyph, vertically centred. The G-force meter SHALL stay square (a circle of rings, never an ellipse) at every card size. Below the large breakpoint the dashboard SHALL follow the phone layout defined by the "Phone layout keeps the cluster and track map on the first screen" requirement.
 
@@ -252,7 +252,7 @@ On the desktop layout (at and above the large breakpoint) the sidebar SHALL be a
 
 #### Scenario: Waiting for the sim
 - **WHEN** no session is active
-- **THEN** the existing waiting screen is shown as before
+- **THEN** the live build shows the waiting message, or the day's lap history with the waiting status above it when saved laps exist
 
 ### Requirement: Phone layout keeps the cluster and track map on the first screen
 Below the large breakpoint the dashboard SHALL render as a single column that scrolls as one page, ordered top to bottom: the instrument cluster, the track map, the lap-timing block (the live sector-delta strip and the lap-timing tiles), the last-corner card, the supporting G-force/steering card, and the lap analysis. No dashboard card SHALL scroll inside its own box in this layout; the page scroll is the only scroll.
@@ -305,16 +305,16 @@ Hovering the instrument cluster SHALL fade in an overlay showing per-wheel tyre 
 - **THEN** the overlay fades out and the readouts remain unchanged
 
 ### Requirement: Information reveals are focus-safe
-In any build that can drive a live session, any dashboard interaction that reveals additional information SHALL be driven exclusively by pointer hover or wheel scroll — never by click, keyboard input, or window focus — so the reveal works while Assetto Corsa holds input focus and clicking the browser would steal control inputs from the game.
+While a session is running in a live build, any dashboard interaction that reveals additional information SHALL be driven exclusively by pointer hover or wheel scroll — never by click, keyboard input, or window focus — so the reveal works while Assetto Corsa holds input focus and clicking the browser would steal control inputs from the game.
 
-A demo-replay build has no live session and no game to protect (see `demo-replay`), and SHALL instead drive its controls by click. Even there, no information SHALL be reachable only through a keyboard shortcut or a focused element.
+Before a session, the live build's saved-lap history has no game to protect and SHALL be driven by click (see `saved-lap-review`). A demo-replay build has no live session and no game to protect (see `demo-replay`), and SHALL instead drive its controls by click. Even there, no information SHALL be reachable only through a keyboard shortcut or a focused element.
 
 #### Scenario: Reveal while the game has focus
 - **WHEN** the browser window is unfocused in a live build and the pointer hovers a reveal trigger (Last-lap or Best-lap tile, instrument cluster, track-map lap line)
 - **THEN** the associated information appears without requiring a click or focusing the window
 
 #### Scenario: No click-gated information
-- **WHEN** reviewing a live build's interactive surfaces
+- **WHEN** reviewing a live build's interactive surfaces while a session is running
 - **THEN** no information is reachable only through a click, keyboard shortcut, or focused element
 
 #### Scenario: No keyboard-gated information in either mode
@@ -322,11 +322,15 @@ A demo-replay build has no live session and no game to protect (see `demo-replay
 - **THEN** every reveal is reachable by pointer alone, with no keyboard shortcut or focused element required
 
 ### Requirement: The active interaction mode is named in the header
-The session header SHALL display the build's interaction model as a labeled indicator, reading "Click mode" when controls activate on click and "Hover mode" when they activate on hover or dwell. The indicator SHALL be present in every build, not only the exceptional one, because in a hover-mode build it is the only thing distinguishing "clicks do nothing by design" from a broken page. It SHALL carry an explanation of the mode reachable without interaction beyond hover.
+The session header SHALL display the interaction model in force as a labeled indicator, reading "Click mode" when controls activate on click and "Hover mode" when they activate on hover or dwell. The indicator SHALL be present in every build, not only the exceptional one, because in hover mode it is the only thing distinguishing "clicks do nothing by design" from a broken page. It SHALL carry an explanation of the mode reachable without interaction beyond hover.
 
-#### Scenario: Hover-mode build
-- **WHEN** the dashboard is a live build
+#### Scenario: Live session
+- **WHEN** a session is running in a live build
 - **THEN** the header shows "Hover mode" alongside the connection badge
+
+#### Scenario: No session
+- **WHEN** a live build has no session
+- **THEN** the header shows "Click mode", and it changes to "Hover mode" as soon as a session starts
 
 #### Scenario: Click-mode build
 - **WHEN** the dashboard is a demo-replay build

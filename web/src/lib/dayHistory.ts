@@ -1,0 +1,164 @@
+import type { SessionInfo } from "@rivazza/protocol";
+
+import type { LapStatus } from "../hooks/useLapHistory";
+import type { LapTelemetrySample } from "../hooks/useLapRecordings";
+
+export const RANKED_LAPS = 3;
+const CARD_LIFETIME_MS = 24 * 60 * 60 * 1000;
+// Two tabs see the same lap finish at slightly different moments.
+const SAME_LAP_WINDOW_MS = 5000;
+
+export type Combination = Pick<
+  SessionInfo,
+  "driver" | "car" | "track" | "trackConfig"
+>;
+
+export type SavedLap = {
+  finishedAt: number;
+  timeMs: number;
+  status: LapStatus;
+  complete: boolean;
+  hasTrace: boolean;
+};
+
+export type DayCard = Combination & { day: string; laps: SavedLap[] };
+
+export type FinishedLap = Omit<SavedLap, "hasTrace">;
+
+type CardKey = [
+  day: string,
+  driver: string,
+  car: string,
+  track: string,
+  trackConfig: string,
+];
+type TrackKey = [track: string, trackConfig: string];
+
+export const localDay = (at: number): string => {
+  const date = new Date(at);
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+};
+
+export const emptyCard = (
+  { driver, car, track, trackConfig }: Combination,
+  finishedAt: number,
+): DayCard => ({
+  day: localDay(finishedAt),
+  driver,
+  car,
+  track,
+  trackConfig,
+  laps: [],
+});
+
+export const cardKey = (card: DayCard): CardKey => [
+  card.day,
+  card.driver,
+  card.car,
+  card.track,
+  card.trackConfig,
+];
+
+export const trackKey = (
+  card: Pick<DayCard, "track" | "trackConfig">,
+): TrackKey => [card.track, card.trackConfig];
+
+export const cardId = (card: DayCard): string => JSON.stringify(cardKey(card));
+
+export const rankedLaps = (laps: readonly SavedLap[]): SavedLap[] =>
+  laps
+    .filter((lap) => lap.hasTrace)
+    .sort((a, b) => a.timeMs - b.timeMs || a.finishedAt - b.finishedAt);
+
+export type CardUpdate = {
+  card: DayCard;
+  keepsTrace: boolean;
+  droppedTraces: number[];
+};
+
+export const addLap = (card: DayCard, lap: FinishedLap): CardUpdate | null => {
+  const savedCopy = card.laps.find(
+    (saved) =>
+      saved.timeMs === lap.timeMs &&
+      Math.abs(saved.finishedAt - lap.finishedAt) <= SAME_LAP_WINDOW_MS,
+  );
+  // A tab opened mid-lap saves a partial copy, which a tab that saw the whole lap replaces.
+  const replacesCopy = lap.complete && savedCopy?.complete === false;
+  if (savedCopy && !replacesCopy) return null;
+
+  const added: SavedLap = {
+    finishedAt: lap.finishedAt,
+    timeMs: lap.timeMs,
+    status: lap.status,
+    complete: lap.complete,
+    hasTrace: lap.status === "valid" && lap.complete,
+  };
+  const laps = [...card.laps.filter((saved) => saved !== savedCopy), added];
+  const unranked = new Set(rankedLaps(laps).slice(RANKED_LAPS));
+  return {
+    card: {
+      ...card,
+      laps: laps.map((saved) =>
+        unranked.has(saved) ? { ...saved, hasTrace: false } : saved,
+      ),
+    },
+    keepsTrace: added.hasTrace && !unranked.has(added),
+    droppedTraces: [...unranked]
+      .filter((saved) => saved !== added)
+      .map((saved) => saved.finishedAt),
+  };
+};
+
+export const lastLapAt = (card: DayCard): number =>
+  Math.max(...card.laps.map((lap) => lap.finishedAt));
+
+export const isExpired = (card: DayCard, now: number): boolean =>
+  now - lastLapAt(card) >= CARD_LIFETIME_MS;
+
+export const unusedTracks = (
+  stored: readonly TrackKey[],
+  cards: readonly DayCard[],
+): TrackKey[] =>
+  stored.filter(
+    ([track, trackConfig]) =>
+      !cards.some(
+        (card) => card.track === track && card.trackConfig === trackConfig,
+      ),
+  );
+
+export type PackedTrace = Record<keyof LapTelemetrySample, Float32Array>;
+
+export const packTrace = (
+  samples: readonly LapTelemetrySample[],
+): PackedTrace => {
+  const column = (field: keyof LapTelemetrySample) =>
+    Float32Array.from(samples, (sample) => sample[field]);
+  return {
+    pos: column("pos"),
+    timeMs: column("timeMs"),
+    speedKmh: column("speedKmh"),
+    gas: column("gas"),
+    brake: column("brake"),
+    gear: column("gear"),
+    steerAngle: column("steerAngle"),
+    lateralG: column("lateralG"),
+    x: column("x"),
+    z: column("z"),
+  };
+};
+
+export const unpackTrace = (trace: PackedTrace): LapTelemetrySample[] =>
+  Array.from(trace.pos, (pos, i) => ({
+    pos,
+    timeMs: trace.timeMs[i],
+    speedKmh: trace.speedKmh[i],
+    gas: trace.gas[i],
+    brake: trace.brake[i],
+    gear: trace.gear[i],
+    steerAngle: trace.steerAngle[i],
+    lateralG: trace.lateralG[i],
+    x: trace.x[i],
+    z: trace.z[i],
+  }));

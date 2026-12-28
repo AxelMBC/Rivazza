@@ -1,6 +1,7 @@
 import type { LapRecord } from "../../hooks/useLapHistory";
 import { formatGearCompact, formatLapTime } from "../../lib/format";
 import { lapColor } from "../../lib/lapColors";
+import type { LapNames } from "../../lib/lapNames";
 import { isPitLap } from "../../lib/lapStatus";
 
 import { HOVER_RADIUS_SQ } from "./constants";
@@ -29,6 +30,7 @@ type HitTestDeps = {
   mouseRef: React.RefObject<Point | null>;
   previousLapsRef: React.RefObject<StoredLap[]>;
   lapsRef: React.RefObject<LapRecord[]>;
+  lapNames: LapNames;
   insetRef: React.RefObject<Inset | null>;
   cameraDrivesView: () => boolean;
 };
@@ -39,6 +41,7 @@ export const createHitTest = ({
   mouseRef,
   previousLapsRef,
   lapsRef,
+  lapNames,
   insetRef,
   cameraDrivesView,
 }: HitTestDeps) => {
@@ -139,7 +142,7 @@ export const createHitTest = ({
       ];
     };
     const lines: Seg[][] = rows.map((row) => [
-      { text: `Lap ${row.lap}`, color: row.color },
+      { text: lapNames.full(row.lap), color: row.color },
       ...(row.lap === nearestLap ? timeSegs(row.lap) : []),
       {
         text: ` · ${Math.round(row.speedKmh)} km/h · ${formatGearCompact(row.gear)}`,
@@ -149,7 +152,7 @@ export const createHitTest = ({
     ]);
     if (!rows.some((row) => row.lap === nearestLap)) {
       lines.unshift([
-        { text: `Lap ${nearestLap}`, color: READOUT_TEXT },
+        { text: lapNames.full(nearestLap), color: READOUT_TEXT },
         ...timeSegs(nearestLap),
       ]);
     }

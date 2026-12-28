@@ -81,7 +81,7 @@ export const SessionHeader = ({ session, status }: Props) => (
 
     <div className="flex flex-wrap items-center gap-2 sm:col-start-2 sm:justify-end xl:col-start-3 xl:row-start-1">
       {IS_DEMO ? <DemoBadge /> : <ConnectionBadge status={status} />}
-      <InteractionModeBadge />
+      <InteractionModeBadge hasSession={session !== null} />
       <GitHubLink />
     </div>
   </header>

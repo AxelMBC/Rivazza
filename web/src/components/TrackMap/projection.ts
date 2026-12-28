@@ -1,8 +1,8 @@
 import type { MapMeta } from "@rivazza/protocol";
 
 import { PADDING } from "./constants";
-import type { Sample } from "./lineRecorder";
 import type { Zoom } from "./overviewInset";
+import type { Sample } from "./storedLap";
 import type { View } from "./trackGeometry";
 
 export type Projected = { px: number; py: number };

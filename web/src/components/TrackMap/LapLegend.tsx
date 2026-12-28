@@ -21,7 +21,7 @@ export const LapLegend = ({ entries }: Props) =>
               style={{ background: entry.color }}
             />
             <span className="text-ink-muted">
-              Lap {entry.lap}
+              {entry.name}
               {isPitLap(entry.status) && (
                 <LapStatusChip status={entry.status} className="ml-1.5" />
               )}

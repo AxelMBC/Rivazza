@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 import type { LapRecord } from "../../hooks/useLapHistory";
 import type { LapRecording } from "../../hooks/useLapRecordings";
-import { sizeToDevice } from "../../lib/canvas";
 import { formatLapTime } from "../../lib/format";
 import {
   CLICK_MODE,
@@ -13,25 +12,21 @@ import {
   bestSectors,
   latestComplete,
   SECTOR_COUNT,
-  sectorOwners,
   theoreticalBestMs,
   type ScrubPoint,
 } from "../../lib/lapAnalysis";
-import { bestValidLapMs, lapStatusTag } from "../../lib/lapStatus";
+import { bestValidLapMs } from "../../lib/lapStatus";
 import { equalDivision, type SectorDivision } from "../../lib/sectorDivision";
+import { LapTraces } from "../LapTraces";
+import { TraceHeading } from "../LapTraces/TraceHeading";
 import { RevealPanel } from "../RevealPanel";
 
-import { ownersKey } from "./constants";
 import { LapChips } from "./LapChips";
-import { attachScrub } from "./scrubInput";
-import { drawScrubOverlay } from "./scrubOverlay";
-import { createTraceLayer } from "./traceLayer";
 
 const THEORETICAL_BEST_BOUNDS = equalDivision(SECTOR_COUNT).bounds;
 
 type Props = {
   recordingsRef: React.RefObject<LapRecording[]>;
-  version: number;
   reference: LapRecording | null;
   lapsRef: React.RefObject<LapRecord[]>;
   division: SectorDivision;
@@ -42,7 +37,6 @@ type Props = {
 
 export const LapAnalysis = ({
   recordingsRef,
-  version,
   reference,
   lapsRef,
   division,
@@ -50,7 +44,6 @@ export const LapAnalysis = ({
   analysisLapRef,
   className = "",
 }: Props) => {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [selectedLap, setSelectedLap] = useState<LapRecording | null>(null);
   const [open, setOpen] = useState(false);
 
@@ -71,119 +64,6 @@ export const LapAnalysis = ({
   const theoreticalMs = theoreticalBestMs(
     bestSectors(recordings, laps, THEORETICAL_BEST_BOUNDS),
   );
-  const owners = sectorOwners(recordings, laps, division.bounds);
-
-  const selectedRef = useRef(selected);
-  selectedRef.current = selected;
-  const referenceRef = useRef(reference);
-  referenceRef.current = reference;
-  const versionRef = useRef(version);
-  versionRef.current = version;
-  const ownersRef = useRef(owners);
-  ownersRef.current = owners;
-  const scrubPosRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    const traces = createTraceLayer(canvas, division.bounds);
-    if (!traces) return;
-    let rafId = 0;
-
-    let lastSel: LapRecording | null = null;
-    let lastRef: LapRecording | null = null;
-    let lastVersion = -1;
-    let lastOwners = "";
-    let lastMouse: number | null = null;
-    let lastW = 0;
-    let lastH = 0;
-    let lastDpr = 0;
-    let firstDraw = true;
-    let layerKey = "";
-    let layerReference: LapRecording | null = null;
-
-    const draw = () => {
-      rafId = requestAnimationFrame(draw);
-      const dpr = window.devicePixelRatio || 1;
-      const width = canvas.clientWidth;
-      const height = canvas.clientHeight;
-      if (width === 0 || height === 0) return;
-      const sel = selectedRef.current;
-      const ref = referenceRef.current;
-      const v = versionRef.current;
-      const ok = ownersKey(ownersRef.current);
-      const dirty =
-        firstDraw ||
-        sel !== lastSel ||
-        ref !== lastRef ||
-        v !== lastVersion ||
-        ok !== lastOwners ||
-        scrubPosRef.current !== lastMouse ||
-        width !== lastW ||
-        height !== lastH ||
-        dpr !== lastDpr;
-      if (!dirty) return;
-      firstDraw = false;
-      lastSel = sel;
-      lastRef = ref;
-      lastVersion = v;
-      lastOwners = ok;
-      lastMouse = scrubPosRef.current;
-      lastW = width;
-      lastH = height;
-      lastDpr = dpr;
-
-      sizeToDevice(canvas, width, height, dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, width, height);
-      if (!sel) {
-        layerKey = "";
-        return;
-      }
-      const key = `${v}|${sel.lap}|${ok}|${width}x${height}@${dpr}`;
-      if (key !== layerKey || ref !== layerReference) {
-        layerKey = key;
-        layerReference = ref;
-        traces.render(sel, ref, ownersRef.current, width, height, dpr);
-      }
-      ctx.save();
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.drawImage(traces.layer, 0, 0);
-      ctx.restore();
-      if (scrubPosRef.current !== null)
-        drawScrubOverlay(
-          ctx,
-          scrubPosRef.current,
-          sel,
-          ref,
-          division,
-          ownersRef.current,
-          width,
-          height,
-        );
-    };
-
-    const detachScrub = attachScrub(canvas, {
-      division,
-      scrubPosRef,
-      selectedRef,
-      scrubRef,
-    });
-
-    rafId = requestAnimationFrame(draw);
-    return () => {
-      cancelAnimationFrame(rafId);
-      detachScrub();
-      scrubRef.current = null;
-    };
-  }, [scrubRef, division]);
-
-  const selectedTag =
-    selected === null
-      ? null
-      : lapStatusTag(laps.find((l) => l.lap === selected.lap)?.status);
   const sessionBestMs = bestValidLapMs(laps);
 
   return (
@@ -201,15 +81,11 @@ export const LapAnalysis = ({
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <p className="text-xs tracking-wide text-ink-muted uppercase">
               {selected ? (
-                <>
-                  <span className={selectedTag?.toneClass ?? ""}>
-                    Lap {selected.lap}
-                    {selectedTag && ` (${selectedTag.text})`}
-                  </span>
-                  {reference && reference !== selected && (
-                    <> vs Lap {reference.lap} (ref)</>
-                  )}
-                </>
+                <TraceHeading
+                  selected={selected}
+                  reference={reference}
+                  laps={laps}
+                />
               ) : (
                 "Lap analysis"
               )}
@@ -245,7 +121,14 @@ export const LapAnalysis = ({
           )}
 
           <div className="relative h-32 lg:h-36">
-            <canvas ref={canvasRef} className="size-full touch-none" />
+            <LapTraces
+              selected={selected}
+              reference={reference}
+              recordings={recordings}
+              laps={laps}
+              division={division}
+              scrubRef={scrubRef}
+            />
             {!selected && (
               <p className="absolute inset-0 flex items-center justify-center px-4 text-center text-sm text-ink-muted">
                 Complete a lap to unlock analysis — speed, pedal and delta

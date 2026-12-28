@@ -9,6 +9,7 @@ import {
   type SectorOwner,
 } from "../../lib/lapAnalysis";
 import { lapColor } from "../../lib/lapColors";
+import type { LapNames } from "../../lib/lapNames";
 import { sectorLabel, type SectorDivision } from "../../lib/sectorDivision";
 
 import {
@@ -58,6 +59,7 @@ const yawForward = (yaw: number): { dx: number; dz: number } => ({
 type MarkerDeps = {
   ctx: CanvasRenderingContext2D;
   division: SectorDivision;
+  lapNames: LapNames;
   sectorEdges: { left: Path2D; right: Path2D }[];
   sectorLabels: (Anchor | null)[];
   sectorTicks: (Anchor | null)[][];
@@ -76,6 +78,7 @@ type MarkerDeps = {
 export const createMarkers = ({
   ctx,
   division,
+  lapNames,
   sectorEdges,
   sectorLabels,
   sectorTicks,
@@ -131,7 +134,7 @@ export const createMarkers = ({
       px: o.px + o.ux * SECTOR_LABEL_OFFSET,
       py: o.py + o.uy * SECTOR_LABEL_OFFSET,
       text: owner
-        ? `${name} · L${owner.lap}${owner.invalid ? " INV" : ""}`
+        ? `${name} · ${lapNames.short(owner.lap)}${owner.invalid ? " INV" : ""}`
         : name,
     };
   };

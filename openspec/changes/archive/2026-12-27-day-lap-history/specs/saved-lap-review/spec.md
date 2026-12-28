@@ -1,0 +1,140 @@
+## ADDED Requirements
+
+### Requirement: The waiting screen shows the day's history
+While the live build has no session, because it is waiting for the game or for the bridge, and at least one saved card exists, the screen SHALL show the history in place of the centred waiting message, with the same connection status and instruction kept visible as a compact line above it. It SHALL NOT need the bridge. A change between waiting for the game and connecting to the bridge SHALL NOT reset the selection. When a session starts, the live dashboard SHALL replace the history at once. While no card exists, the centred waiting message SHALL be shown with one added line telling the driver that finished laps will appear there and stay for 24 hours.
+
+#### Scenario: Between two sessions
+- **WHEN** the driver leaves a session after finishing laps
+- **THEN** the history appears with that session's card, including its last saved lap, and a line saying the dashboard is waiting for Assetto Corsa
+
+#### Scenario: Bridge not running
+- **WHEN** the web app is open, cards exist and the bridge is stopped
+- **THEN** the history, its map and its traces are usable, and the line above says the dashboard is connecting to the bridge
+
+#### Scenario: A new session starts
+- **WHEN** a session starts while a saved lap is under review
+- **THEN** the live dashboard appears immediately
+
+#### Scenario: First use
+- **WHEN** no card exists
+- **THEN** the usual waiting message is shown with the line about where finished laps will appear
+
+#### Scenario: History is being read
+- **WHEN** the screen opens and the saved cards have not been read yet
+- **THEN** neither the empty message nor an empty list flashes before the cards
+
+### Requirement: Cards summarise each combination at a glance
+The history SHALL list one card per saved combination, the most recently driven first. A card SHALL show the track and layout, the car and driver, the number of laps, the time of day of its last lap, and its ranked laps from P1 to P3, each with its lap time and, from P2 on, its gap to P1. A card from the previous calendar day SHALL say so. Times and gaps SHALL use tabular numerals and line up vertically across the ranked laps, and P1 SHALL carry the best-lap accent. A card with no ranked lap SHALL say that it has no valid complete lap instead of showing placeholders.
+
+#### Scenario: Reading the day
+- **WHEN** the driver drove two cars at Imola and one at Magione
+- **THEN** three cards are listed, latest first, each with its lap count and its own ranked times
+
+#### Scenario: Fewer than three valid laps
+- **WHEN** a card has one valid complete lap and two invalid ones
+- **THEN** it shows three laps in its count and only a P1 row
+
+#### Scenario: No valid lap
+- **WHEN** every lap of a card is invalid
+- **THEN** the card says there is no valid complete lap to review
+
+### Requirement: Clicking selects a lap
+Every selection SHALL be made by a single click or tap on a card or a ranked lap, or by activating it from the keyboard: with no session running there is no game whose input focus a click could steal. Hovering a target SHALL highlight it and SHALL NOT change the selection. A selection SHALL stay until another one is made. Clicking a ranked lap SHALL select that lap; clicking elsewhere on a card that is not selected SHALL select its P1. The selected card and lap SHALL be marked by more than color. On a single-column layout, a selection SHALL also bring the reviewed lap into view. Every target SHALL be at least 24 by 24 CSS pixels.
+
+#### Scenario: Choosing a lap
+- **WHEN** the driver clicks another card's P2 row
+- **THEN** that card and lap become selected and the map and traces show it
+
+#### Scenario: Hovering
+- **WHEN** the cursor rests on another card or lap without clicking
+- **THEN** the target is highlighted and the selection does not change
+
+#### Scenario: Back over the selected card
+- **WHEN** P3 is selected and the driver clicks the title of the same card
+- **THEN** P3 stays selected
+
+#### Scenario: Keyboard
+- **WHEN** a ranked lap has keyboard focus and Enter or Space is pressed
+- **THEN** that lap is selected
+
+#### Scenario: Phone
+- **WHEN** a touch user taps a ranked lap on a single-column layout
+- **THEN** the lap is selected and its map scrolls into view
+
+### Requirement: Something is always under review
+When the history opens, the most recently driven card that has a ranked lap SHALL be selected with its P1, so the map and traces are filled before any interaction. While another card's data is being read, the previous review SHALL stay on screen. When a saved lap cannot be read, the review SHALL say so and the rest of the history SHALL stay usable. When the selected card has no ranked lap, the review SHALL show the track and say that there is no lap to draw.
+
+#### Scenario: Opening the history
+- **WHEN** the history appears and no pointer has moved
+- **THEN** the latest card's fastest lap is drawn on its track with its traces
+
+#### Scenario: Switching cards
+- **WHEN** another card is selected
+- **THEN** the review changes from one lap to the other with no blank in between
+
+#### Scenario: Saved data cannot be read
+- **WHEN** reading a saved lap fails
+- **THEN** the review shows a message in place of the map and traces, and other cards can still be selected
+
+### Requirement: The reviewed lap is drawn with its pedals
+The review SHALL draw the selected lap's exact driven line on its track, from start to finish, colored by throttle, brake and coast like the live current lap, with the card's other ranked laps drawn beneath it in their identity colors. It SHALL use the same track depiction and projection as the live map, including the auto-fitted view on tracks without map data. Wheel zoom, the overview inset and the hover readout SHALL work as on the live map, except that the inset navigates on click (see `track-map-overview`). Hovering the selected lap's line SHALL keep its pedal colors. Selecting another lap of the same card SHALL keep the current zoom, and selecting another card SHALL reset it. Nothing that belongs to a live car SHALL appear: no car, ghost or follow button. The map SHALL stop repainting while nothing changes.
+
+#### Scenario: Braking for a corner
+- **WHEN** a saved lap is reviewed and the map is zoomed on a corner
+- **THEN** the line shows where the brake was applied, where the car coasted and where the throttle returned
+
+#### Scenario: Same corner, another lap
+- **WHEN** the map is zoomed on a corner and the driver selects another ranked lap of the card
+- **THEN** the view stays on that corner and the newly selected lap's line takes the pedal colors
+
+#### Scenario: Track without map data
+- **WHEN** the reviewed lap's track has neither map bounds nor edges
+- **THEN** the whole line is drawn, fitted to the map area
+
+#### Scenario: Idle review
+- **WHEN** a lap is under review and the pointer does not move
+- **THEN** the map and the traces do not repaint
+
+### Requirement: Scrubbing the traces locates the car on the line
+Below the map the review SHALL show the selected lap's speed, pedal and delta traces and the sector ribbon, always open, with the card's P1 as the reference. Moving the pointer along the traces, or dragging a finger, SHALL show the values of both laps at that track position and move a marker to the matching point of the line on the map, exactly as in the live lap analysis. Before any scrubbing, the review SHALL show a hint that the traces can be scrubbed.
+
+#### Scenario: Finding a braking point
+- **WHEN** the pointer moves along the traces to where the brake trace rises
+- **THEN** the marker sits on the line where the car braked, and the readout gives the speed, gear and pedal there
+
+#### Scenario: Comparing with the best
+- **WHEN** P2 is selected
+- **THEN** the delta trace shows where P2 lost and gained time against P1
+
+### Requirement: Every lap of the selected card is listed
+The review SHALL list all the laps of the selected card, latest first, with the time of day each finished, its lap time and its status tag where it has one, and SHALL mark the ranked ones with their position. The list SHALL scroll within its own area by wheel on the desktop layout, without changing the size of the map or moving the cards. Laps without a trace SHALL NOT look selectable.
+
+#### Scenario: A long run
+- **WHEN** the selected card has 40 laps
+- **THEN** all 40 can be read by scrolling the list, and the map and cards stay where they are
+
+#### Scenario: Invalid lap
+- **WHEN** the card has an invalid lap
+- **THEN** its row shows its time with the `INV` tag and does not react to the cursor
+
+### Requirement: Saved laps are named by position and time of day
+Lap numbers restart with every session, so the review SHALL name a ranked lap by its position and the time of day it finished ("P1 · 18:42") wherever the live dashboard would write "Lap N": the traces' header and readout, the map's legend and its hover readout. Where there is no room for both, as in the map's sector labels, the position alone SHALL be used. The live dashboard's lap names SHALL NOT change.
+
+#### Scenario: Two laps with the same number
+- **WHEN** a card ranks lap 3 of the morning session and lap 3 of the evening session
+- **THEN** they read as two different laps everywhere in the review, each with its own time of day
+
+### Requirement: The history fits the dashboard's viewports
+On the desktop layout the history SHALL fit the viewport without page scrolling from 1366×650 up to 1920×1080 CSS pixels: the cards and the lap list in a sidebar as wide as the live dashboard's, the map taking the remaining area, and the traces below it. When the cards do not fit, only their list SHALL scroll. Below the large breakpoint it SHALL be a single column that scrolls as one page: cards, map, traces and lap list, with no horizontal scroll at 320 CSS pixels.
+
+#### Scenario: Laptop
+- **WHEN** the history shows three cards at 1366×650
+- **THEN** the cards' list, the map, the traces and the lap list are all on screen without page scrolling
+
+#### Scenario: Ten combinations in a day
+- **WHEN** ten cards exist on the desktop layout
+- **THEN** the wheel scrolls the card list, and the map, traces and lap list stay in place
+
+#### Scenario: Phone
+- **WHEN** the history is shown at 375×667
+- **THEN** everything is reached by scrolling the page vertically

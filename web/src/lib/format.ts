@@ -9,6 +9,15 @@ export const formatLapTime = (ms: number | null | undefined): string => {
 export const formatDelta = (deltaMs: number): string =>
   `${deltaMs <= 0 ? "−" : "+"}${(Math.abs(deltaMs) / 1000).toFixed(2)}`;
 
+export const formatGap = (gapMs: number): string =>
+  `+${(gapMs / 1000).toFixed(2)}`;
+
+export const formatTimeOfDay = (at: number): string => {
+  const date = new Date(at);
+  const hours = String(date.getHours()).padStart(2, "0");
+  return `${hours}:${String(date.getMinutes()).padStart(2, "0")}`;
+};
+
 export const deltaTextClass = (deltaMs: number | null): string => {
   if (deltaMs === null) return "text-ink-muted";
   return deltaMs <= 0 ? "text-good" : "text-warning";
