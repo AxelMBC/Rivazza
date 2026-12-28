@@ -114,8 +114,9 @@ export const createLayers = ({
   if (!lapsLayerCtx || !currentLayerCtx || !trackLayerCtx || !insetLayerCtx)
     return null;
 
-  const blitLayer = (layer: HTMLCanvasElement) => {
+  const blitLayer = (layer: HTMLCanvasElement, alpha = 1) => {
     ctx.save();
+    ctx.globalAlpha = alpha;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(layer, 0, 0);
     ctx.restore();

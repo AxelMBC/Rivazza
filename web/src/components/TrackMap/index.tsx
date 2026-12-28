@@ -11,8 +11,10 @@ import { hasCoarsePointer } from "../../lib/touch";
 
 import { createCamera, easeView, fallbackTarget, maxZoomLevel } from "./camera";
 import {
+  FOCUSED_HALO_WIDTH,
+  FOCUSED_LINE_WIDTH,
   INSET_MIN_LEVEL,
-  LINE_WIDTH,
+  UNFOCUSED_LAPS_ALPHA,
   ZOOM_MAX_FLOOR,
   ZOOM_RESET,
 } from "./constants";
@@ -32,7 +34,7 @@ import {
 import { createLineRecorder } from "./lineRecorder";
 import { createMarkers } from "./markers";
 import { insetRect, type Inset, type Point, type Zoom } from "./overviewInset";
-import { HOVERED_GREY_LAP } from "./palette";
+import { HOVERED_GREY_LAP, SURFACE } from "./palette";
 import { PedalKey } from "./PedalKey";
 import {
   affineOf,
@@ -261,21 +263,17 @@ export const TrackMap = ({
           focus = laps.findIndex((l) => l.lap === externalLap);
       }
       renderLapsLayer(project, projKey, focus, width, height, dpr);
-      blitLayer(lapsLayer);
+      blitLayer(lapsLayer, focus >= 0 ? UNFOCUSED_LAPS_ALPHA : 1);
       renderCurrentLayer(project, projKey, width, height, dpr);
       blitLayer(currentLayer);
       drawCurrentTail(project);
       if (focus >= 0) {
         const entry = laps[focus];
         entry.path ??= buildLapPath(entry.samples);
-        strokeWorldPath(
-          ctx,
-          entry.path,
-          affineOf(project),
-          dpr,
-          storedLapColor(laps, focus, HOVERED_GREY_LAP),
-          LINE_WIDTH + 1,
-        );
+        const aff = affineOf(project);
+        const color = storedLapColor(laps, focus, HOVERED_GREY_LAP);
+        strokeWorldPath(ctx, entry.path, aff, dpr, SURFACE, FOCUSED_HALO_WIDTH);
+        strokeWorldPath(ctx, entry.path, aff, dpr, color, FOCUSED_LINE_WIDTH);
       }
       drawScrubSector(project, affineOf(project), dpr);
       drawCutMarkers(project, focus);
