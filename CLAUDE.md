@@ -222,7 +222,8 @@ reference, and `comparableLapTime` hides the ghost for a new trace's first sampl
 and for any lap that touched the pit lane.
 
 **Reviewing without a live stream.** `TrackMap`'s optional `review` prop loads finished laps into the line recorder
-(`load`); the selected one also becomes the current line, so it gets the pedal colors. The load effect must stay after
+(`load`), which draws only the selected one, as the current line, so it gets the pedal colors. The others only count
+towards the auto-fitted view, so it holds still when the selection changes. The load effect must stay after
 the session-reset effect. With no telemetry frame there is no car, ghost or follow button, and no samples are held back
 from the end of the line.
 

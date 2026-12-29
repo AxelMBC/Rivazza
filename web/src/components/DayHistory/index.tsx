@@ -82,7 +82,7 @@ export const DayHistory = ({ cards, now }: Props) => {
 
       <section className="flex flex-col gap-2 lg:col-start-1 lg:row-start-2 lg:min-h-0">
         <h2 className={HEADING_CLASS}>All laps</h2>
-        <DayLapList laps={card.laps} />
+        <DayLapList cards={cards} now={now} />
       </section>
     </div>
   );

@@ -72,6 +72,20 @@ export const rankedLaps = (laps: readonly SavedLap[]): SavedLap[] =>
     .filter((lap) => lap.hasTrace)
     .sort((a, b) => a.timeMs - b.timeMs || a.finishedAt - b.finishedAt);
 
+export type ListedLap = { card: DayCard; lap: SavedLap; rank: number | null };
+
+export const lapsLatestFirst = (cards: readonly DayCard[]): ListedLap[] =>
+  cards
+    .flatMap((card) => {
+      const ranked = rankedLaps(card.laps);
+      return card.laps.map((lap) => ({
+        card,
+        lap,
+        rank: lap.hasTrace ? ranked.indexOf(lap) + 1 : null,
+      }));
+    })
+    .sort((a, b) => b.lap.finishedAt - a.lap.finishedAt);
+
 export type CardUpdate = {
   card: DayCard;
   keepsTrace: boolean;

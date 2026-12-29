@@ -23,7 +23,7 @@ Assetto Corsa ──UDP 9996──▶ bridge (Node) ──WebSocket :3001──�
 - Lap time log with validity detection and a live delta against the session's best lap
 - Ghost of that best lap on the track map
 - Day history between sessions: the last 24 hours' laps per car and track, with the three
-  fastest drawn on the map with their speed, pedal and delta traces (kept in the browser)
+  fastest to review one at a time on the map, with speed, pedal and delta traces (kept in the browser)
 - Live throttle / brake bars and lateral/longitudinal G-meter
 - 2D track map with pedal-colored driving lines (green throttle, red brake,
   yellow coast), per-lap colored history, cursor-anchored wheel zoom, and a

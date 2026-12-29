@@ -1,20 +1,28 @@
-import { rankedLaps, type SavedLap } from "../../lib/dayHistory";
-import { formatLapTime, formatTimeOfDay } from "../../lib/format";
+import {
+  cardId,
+  lapsLatestFirst,
+  localDay,
+  type DayCard,
+} from "../../lib/dayHistory";
+import { formatLapTime, formatTimeOfDay, prettifyName } from "../../lib/format";
 import { lapStatusTag } from "../../lib/lapStatus";
 import { LapStatusChip } from "../LapStatusChip";
 
-type Props = { laps: readonly SavedLap[] };
+const drivenOn = ({ track, trackConfig }: DayCard): string => {
+  const names = [track, trackConfig].filter(Boolean).map(prettifyName);
+  return [...new Set(names)].join(" ");
+};
 
-export const DayLapList = ({ laps }: Props) => {
-  const ranked = rankedLaps(laps);
-  const latestFirst = laps.toSorted((a, b) => b.finishedAt - a.finishedAt);
+type Props = { cards: readonly DayCard[]; now: number };
+
+export const DayLapList = ({ cards, now }: Props) => {
+  const today = localDay(now);
 
   return (
-    <ul className="space-y-1 rounded-lg border border-edge bg-surface px-4 py-3 text-sm tabular-nums lg:min-h-0 lg:overflow-y-auto">
-      {latestFirst.map((lap) => {
-        const rank = ranked.indexOf(lap) + 1;
-        return (
-          <li key={lap.finishedAt} className="flex items-center gap-3">
+    <ul className="space-y-2 rounded-lg border border-edge bg-surface px-4 py-3 text-sm tabular-nums lg:min-h-0 lg:overflow-y-auto">
+      {lapsLatestFirst(cards).map(({ card, lap, rank }) => (
+        <li key={`${cardId(card)}${lap.finishedAt}`}>
+          <div className="flex items-center gap-3">
             <span className="text-ink-muted">
               {formatTimeOfDay(lap.finishedAt)}
             </span>
@@ -27,12 +35,16 @@ export const DayLapList = ({ laps }: Props) => {
               {formatLapTime(lap.timeMs)}
             </span>
             <LapStatusChip status={lap.status} />
-            {rank > 0 && (
+            {rank !== null && (
               <span className="ml-auto text-ink-muted">P{rank}</span>
             )}
-          </li>
-        );
-      })}
+          </div>
+          <p className="text-xs text-ink-muted">
+            {card.day !== today && "Yesterday · "}
+            {drivenOn(card)} · {prettifyName(card.car)}
+          </p>
+        </li>
+      ))}
     </ul>
   );
 };

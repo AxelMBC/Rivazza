@@ -7,6 +7,7 @@ import {
   addLap,
   emptyCard,
   isExpired,
+  lapsLatestFirst,
   localDay,
   packTrace,
   rankedLaps,
@@ -163,6 +164,29 @@ describe("addLap", () => {
     );
     assert.equal(card.laps.length, 100);
     assert.deepEqual(rankedTimes(card), [99_901, 99_902, 99_903]);
+  });
+});
+
+describe("lapsLatestFirst", () => {
+  test("laps of every card interleave by time, each ranked within its card", () => {
+    const imola = cardWith(lapAt(0, 100_200), lapAt(6, 99_900));
+    const magione = {
+      ...cardWith(lapAt(3, 80_000), lapAt(9, 79_000, { status: "invalid" })),
+      track: "magione",
+    };
+    assert.deepEqual(
+      lapsLatestFirst([imola, magione]).map(({ card, lap, rank }) => [
+        card.track,
+        lap.timeMs,
+        rank,
+      ]),
+      [
+        ["magione", 79_000, null],
+        ["imola", 99_900, 1],
+        ["magione", 80_000, 1],
+        ["imola", 100_200, 2],
+      ],
+    );
   });
 });
 

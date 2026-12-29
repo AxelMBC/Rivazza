@@ -66,7 +66,6 @@ type Props = {
   reference: LapRecording | null;
   currentLapRef: React.RefObject<LapRecording>;
   currentLapPittedRef: React.RefObject<boolean>;
-  // Finished laps to draw in place of a live stream, fastest first.
   review?: { laps: readonly LapRecording[]; selected: LapRecording | null };
   lapNames?: LapNames;
   className?: string;
@@ -124,9 +123,8 @@ export const TrackMap = ({
   const clickMode = CLICK_MODE || review !== undefined;
   const reviewedLaps = review?.laps;
   const reviewedLap = review?.selected?.lap ?? null;
-  // Fastest last: the last lap is drawn on top and heads the legend.
   const storedReview = useMemo(
-    () => reviewedLaps?.map(storedLapOf).reverse(),
+    () => reviewedLaps?.map(storedLapOf),
     [reviewedLaps],
   );
   // Must stay after the session reset, which would wipe what this loads.

@@ -54,9 +54,9 @@ export const createLineRecorder = () => {
   };
 
   const load = (laps: StoredLap[], selectedLap: number | null) => {
-    previousLapsRef.current = laps;
-    currentRef.current =
-      laps.find((stored) => stored.lap === selectedLap)?.samples ?? [];
+    const selected = laps.find((stored) => stored.lap === selectedLap);
+    previousLapsRef.current = selected ? [selected] : [];
+    currentRef.current = selected?.samples ?? [];
     boundsRef.current = freshBounds();
     for (const { samples } of laps) samples.forEach(growBounds);
     lapsVersion++;

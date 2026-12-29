@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The screen the live build shows between sessions to look back at the day's saved laps: the cards, the selected lap drawn on the track map with its pedals, its speed, pedal and delta traces, and the list of every lap of the card. It covers how laps are selected and named, and how the screen fits each viewport; what is saved, and for how long, is `day-lap-history`.
+The screen the live build shows between sessions to look back at the day's saved laps: the cards, the selected lap drawn on the track map with its pedals, its speed, pedal and delta traces, and the list of every saved lap. It covers how laps are selected and named, and how the screen fits each viewport; what is saved, and for how long, is `day-lap-history`.
 
 ## Requirements
 
@@ -83,7 +83,7 @@ When the history opens, the most recently driven card that has a ranked lap SHAL
 - **THEN** the review shows a message in place of the map and traces, and other cards can still be selected
 
 ### Requirement: The reviewed lap is drawn with its pedals
-The review SHALL draw the selected lap's exact driven line on its track, from start to finish, colored by throttle, brake and coast like the live current lap, with the card's other ranked laps drawn beneath it in their identity colors. It SHALL use the same track depiction and projection as the live map, including the auto-fitted view on tracks without map data. Wheel zoom, the overview inset and the hover readout SHALL work as on the live map, except that the inset navigates on click (see `track-map-overview`). Hovering the selected lap's line SHALL keep its pedal colors. Selecting another lap of the same card SHALL keep the current zoom, and selecting another card SHALL reset it. Nothing that belongs to a live car SHALL appear: no car, ghost or follow button. The map SHALL stop repainting while nothing changes.
+The review SHALL draw the selected lap's exact driven line on its track, from start to finish, colored by throttle, brake and coast like the live current lap. It SHALL be the only lap on the map: the card's other ranked laps SHALL NOT appear as lines, in the legend or in the hover readout. The sector labels SHALL still name the ranked lap that was fastest in each sector. It SHALL use the same track depiction and projection as the live map, including the auto-fitted view on tracks without map data. Wheel zoom, the overview inset and the hover readout SHALL work as on the live map, except that the inset navigates on click (see `track-map-overview`). Hovering the selected lap's line SHALL keep its pedal colors. Selecting another lap of the same card SHALL keep the current zoom, and selecting another card SHALL reset it. Nothing that belongs to a live car SHALL appear: no car, ghost or follow button. The map SHALL stop repainting while nothing changes.
 
 #### Scenario: Braking for a corner
 - **WHEN** a saved lap is reviewed and the map is zoomed on a corner
@@ -91,7 +91,11 @@ The review SHALL draw the selected lap's exact driven line on its track, from st
 
 #### Scenario: Same corner, another lap
 - **WHEN** the map is zoomed on a corner and the driver selects another ranked lap of the card
-- **THEN** the view stays on that corner and the newly selected lap's line takes the pedal colors
+- **THEN** the view stays on that corner and the newly selected lap's line replaces the previous one, in the pedal colors
+
+#### Scenario: One lap at a time
+- **WHEN** a card has three ranked laps and P2 is selected
+- **THEN** the map shows only P2's line and its legend lists only P2
 
 #### Scenario: Track without map data
 - **WHEN** the reviewed lap's track has neither map bounds nor edges
@@ -111,17 +115,6 @@ Below the map the review SHALL show the selected lap's speed, pedal and delta tr
 #### Scenario: Comparing with the best
 - **WHEN** P2 is selected
 - **THEN** the delta trace shows where P2 lost and gained time against P1
-
-### Requirement: Every lap of the selected card is listed
-The review SHALL list all the laps of the selected card, latest first, with the time of day each finished, its lap time and its status tag where it has one, and SHALL mark the ranked ones with their position. The list SHALL scroll within its own area by wheel on the desktop layout, without changing the size of the map or moving the cards. Laps without a trace SHALL NOT look selectable.
-
-#### Scenario: A long run
-- **WHEN** the selected card has 40 laps
-- **THEN** all 40 can be read by scrolling the list, and the map and cards stay where they are
-
-#### Scenario: Invalid lap
-- **WHEN** the card has an invalid lap
-- **THEN** its row shows its time with the `INV` tag and does not react to the cursor
 
 ### Requirement: Saved laps are named by position and time of day
 Lap numbers restart with every session, so the review SHALL name a ranked lap by its position and the time of day it finished ("P1 · 18:42") wherever the live dashboard would write "Lap N": the traces' header and readout, the map's legend and its hover readout. Where there is no room for both, as in the map's sector labels, the position alone SHALL be used. The live dashboard's lap names SHALL NOT change.
@@ -144,3 +137,26 @@ On the desktop layout the history SHALL fit the viewport without page scrolling 
 #### Scenario: Phone
 - **WHEN** the history is shown at 375×667
 - **THEN** everything is reached by scrolling the page vertically
+
+### Requirement: Every saved lap is listed
+The review SHALL list the laps of every card in one list, latest first, with the time of day each finished, its lap time, its status tag where it has one, and the track, layout and car it was driven on, writing a layout named like its track only once, and SHALL mark the ranked ones with their position within their own card. A lap from the previous calendar day SHALL say so. The list SHALL NOT depend on which card is selected. The list SHALL scroll within its own area by wheel on the desktop layout, without changing the size of the map or moving the cards. Laps without a trace SHALL NOT look selectable.
+
+#### Scenario: A long run
+- **WHEN** 40 laps are saved
+- **THEN** all 40 can be read by scrolling the list, and the map and cards stay where they are
+
+#### Scenario: Where a lap was driven
+- **WHEN** the driver alternated between a Ferrari SF25 at Imola and an Abarth 500 at Magione
+- **THEN** the laps of both appear in one list by the time they finished, each naming its own track and car under the lap time, and each combination has its own P1
+
+#### Scenario: Selecting another card
+- **WHEN** the driver selects a lap of another card
+- **THEN** the list keeps the same laps and its scroll position
+
+#### Scenario: Long names
+- **WHEN** the track, layout and car do not fit on one line of the list
+- **THEN** they wrap instead of being cut
+
+#### Scenario: Invalid lap
+- **WHEN** an invalid lap is saved
+- **THEN** its row shows its time with the `INV` tag and does not react to the cursor
