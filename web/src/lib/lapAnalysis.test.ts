@@ -8,7 +8,7 @@ import {
   type LapTelemetrySample,
 } from "../hooks/useLapRecordings";
 
-import { loadDemoRecording } from "./demoRecording.testkit";
+import { loadRecordedLaps } from "./demoRecording.testkit";
 import {
   bestSectors,
   coversLap,
@@ -170,7 +170,7 @@ describe("positionByTime", () => {
   });
 
   test("a recorded Imola lap is found where the car was at each time", () => {
-    const frames = loadDemoRecording().flatMap(({ msg }) =>
+    const frames = loadRecordedLaps().flatMap(({ msg }) =>
       msg.type === "telemetry" ? [msg] : [],
     );
     const wraps = frames.flatMap((frame, i) =>

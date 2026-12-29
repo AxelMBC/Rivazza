@@ -63,18 +63,33 @@ The bridge (UDP + WebSocket + native shared memory) can't run on a static host, 
 the deployed demo **replays a recorded session** instead of connecting to a bridge.
 Nothing about the live path changes — demo mode is a build-time flag, off by default.
 
-**Record a session** (bridge + game or mock running), then commit the file:
+**Record a session:**
 
-```sh
-# captures the exact BridgeMessage stream the web app consumes
-npm run record -w bridge -- --out web/public/demo/imola.json --duration 180
-# (or omit --duration and stop with Ctrl-C)
-```
+1. `npm run dev`, and load a session in the game.
+2. `npm run record` in a second terminal, before you set off.
+3. Drive five laps. Just after the fifth ends, the recorder saves
+   `web/public/demo/imola.json` and exits by itself.
+4. Check it with `npm run dev:demo`, then commit the file.
 
-The recorder is just another WebSocket client — it complements `npm run mock` and
-touches nothing in the bridge. It writes one file, `imola.json`: the track outline
-(map.ini bounds + AI-spline edges) travels inside its `session` message, so the
-recording alone draws the track in demo mode. Commit it.
+The recording starts when the car sets off; the wait before that is left out. If a lap
+is already under way, it starts at the next one.
+
+- **Made a mistake?** Restart the session in the game: the take is thrown away and a
+  new one begins when you set off. Leaving the session also throws it away.
+- **Ctrl-C** before the fifth lap ends saves nothing. Only a full take replaces the
+  existing recording.
+- **Pauses and in-game replays** are cut out (not with `AC_SHM=0` or a remote
+  `AC_HOST`, where the bridge can't see them).
+- **Leaving from the pits**, the out lap is one of the five if the game counts it.
+  Start from the grid to avoid that.
+- **Stopped on track during the first lap?** Starting the recorder there counts the rest
+  of that lap as one of the five. Restart the session for a clean take.
+
+`--out`, `--host` and `--port` change the file and the bridge it listens to
+(`npm run record -- --out other.json`). The recorder is just another WebSocket client
+and touches nothing in the bridge. The track outline (map.ini bounds + AI-spline edges)
+travels inside the recorded `session` message, so that one file draws the track in demo
+mode.
 
 **Run the demo locally** (replays the recording, no bridge or game needed):
 

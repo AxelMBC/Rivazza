@@ -3,7 +3,7 @@ import { describe, test } from "node:test";
 
 import type { CutEvent, TelemetryFrame } from "@rivazza/protocol";
 
-import { loadDemoRecording } from "../lib/demoRecording.testkit";
+import { loadRecordedLaps } from "../lib/demoRecording.testkit";
 
 import { initialLapLog, stepLapLog, type LapLogState } from "./useLapHistory";
 
@@ -307,8 +307,8 @@ describe("lap log", () => {
   });
 });
 
-describe("Imola demo recording", () => {
-  const recording = loadDemoRecording();
+describe("recorded Imola laps", () => {
+  const recording = loadRecordedLaps();
 
   // Every recorded frame (~60 Hz) is stepped, where the hook sees ~30 Hz throttled
   // state; a lap settles within PENDING_MAX_FRAMES new frames either way.

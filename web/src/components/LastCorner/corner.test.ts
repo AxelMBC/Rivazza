@@ -5,7 +5,7 @@ import {
   toSample,
   type LapTelemetrySample,
 } from "../../hooks/useLapRecordings";
-import { loadDemoRecording } from "../../lib/demoRecording.testkit";
+import { loadRecordedLaps } from "../../lib/demoRecording.testkit";
 import { coversLap } from "../../lib/lapAnalysis";
 import { hasPositionWrapped } from "../../lib/lapTransition";
 import {
@@ -150,8 +150,8 @@ describe("corner detection", () => {
   });
 });
 
-describe("corners of the Imola recording", () => {
-  const messages = loadDemoRecording().map(({ msg }) => msg);
+describe("corners of the recorded Imola laps", () => {
+  const messages = loadRecordedLaps().map(({ msg }) => msg);
   const division = sessionDivision(
     messages.find((msg) => msg.type === "session")?.sections,
   );

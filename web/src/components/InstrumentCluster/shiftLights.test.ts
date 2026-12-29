@@ -3,7 +3,7 @@ import { describe, test } from "node:test";
 
 import type { TelemetryFrame } from "@rivazza/protocol";
 
-import { loadDemoRecording } from "../../lib/demoRecording.testkit";
+import { loadRecordedLaps } from "../../lib/demoRecording.testkit";
 
 import {
   isForwardGear,
@@ -104,7 +104,7 @@ describe("learnShift", () => {
   });
 
   test("over the Imola recording every full-throttle upshift fills the bar", () => {
-    const frames = loadDemoRecording().flatMap(({ msg }) =>
+    const frames = loadRecordedLaps().flatMap(({ msg }) =>
       msg.type === "telemetry" ? [msg] : [],
     );
     let learned = NOTHING_LEARNED;

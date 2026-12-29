@@ -15,7 +15,7 @@ import {
   type DayCard,
   type FinishedLap,
 } from "./dayHistory";
-import { loadDemoRecording } from "./demoRecording.testkit";
+import { loadRecordedLaps } from "./demoRecording.testkit";
 
 const HOUR_MS = 60 * 60 * 1000;
 const NOON = new Date(2026, 11, 27, 12).getTime();
@@ -201,7 +201,7 @@ describe("unusedTracks", () => {
 
 describe("packTrace", () => {
   test("a recorded Imola lap unpacks to exactly the samples it was packed from", () => {
-    const samples = loadDemoRecording().flatMap(({ msg }) =>
+    const samples = loadRecordedLaps().flatMap(({ msg }) =>
       msg.type === "telemetry" && msg.lapCount === 2 ? [toSample(msg)] : [],
     );
     assert.ok(samples.length > 1000);

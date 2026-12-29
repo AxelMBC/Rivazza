@@ -21,14 +21,15 @@ npm workspaces monorepo (`bridge`, `web`, plus the wire-contract `packages/proto
 - `npm run dev:demo` — web app alone (:5173) replaying the committed recording; no bridge
 - `npm run build` — builds both workspaces
 - `npm run mock -w bridge` — fake AC on UDP 9996 streaming a car lapping Magione, for developing without the game. **Stop it before running the real game** (both bind 9996).
-- `npm run record -w bridge -- [--out web/public/demo/imola.json] [--host …] [--port 3001] [--duration <s>]` —
-  records the bridge's WebSocket stream (its `session` message carries the track outline) for the demo build. Ctrl-C
-  or `--duration` ends it; the file is written on exit.
+- `npm run record [-- --out web/public/demo/imola.json --host … --port 3001]` — records five laps of the bridge's
+  WebSocket stream (its `session` message carries the track outline) for the demo build, from the car setting off,
+  then saves and exits by itself. A session restart discards the take and waits for a new one; Ctrl-C or a lost bridge
+  writes nothing. `npm run record -w bridge` is the same command.
 - `npm run lint -w web` — oxlint (the only linter; the bridge has none)
 - `npm run build -w bridge` — bridge "build" is `tsc --noEmit` (type-check only; it runs via `tsx`, never compiled to JS)
 - `npm run build -w web` — `tsc -b && vite build`
 
-`dev` and `dev:demo` call `tsx` and `vite` **directly** (`tsx watch bridge/src/index.ts`,
+`dev`, `dev:demo` and `record` call `tsx` and `vite` **directly** (`tsx watch bridge/src/index.ts`,
 `vite web`) instead of delegating through `npm run … -w`. That is deliberate: yarn 1 exports five
 `npm_config_*` keys npm 11 rejects, so every nested `npm run` printed five `Unknown env config`
 warnings under `yarn dev`. With no npm in the chain there is nothing left to warn, whichever
@@ -44,8 +45,10 @@ right compiler on PATH. `--loglevel=error` silences the same yarn-leaked warning
 `npm test` runs the unit tests: Node's built-in `node:test` + `node:assert/strict` through
 `tsx --test`, no test dependency. A test sits beside the module it tests (`parsers.test.ts` next to
 `parsers.ts`) and covers pure logic only — the UDP parsers, the lap-transition classifier, the
-lap-analysis maths and the lap log (`stepLapLog`, replayed over the committed Imola recording). No
-UI, DOM, canvas or hook-rendering tests. Web test files, and the `*.testkit.ts` helpers they share, type-check under `web/tsconfig.test.json`
+lap-analysis maths, the lap log (`stepLapLog`, replayed over recorded Imola laps) and the demo recorder's take
+(`bridge/scripts/demoTake.test.ts`). Tests that need recorded laps read the frozen
+`web/src/lib/imolaLaps.fixture.json.gz` (`loadRecordedLaps`), never the published `imola.json`, which is re-recorded
+at will; only `protocolCheck.test.ts` reads that one. No UI, DOM, canvas or hook-rendering tests. Web test files, and the `*.testkit.ts` helpers they share, type-check under `web/tsconfig.test.json`
 (Node types), kept out of the app build. The automated gate is the read-only checks in
 `.claude/axl.json`, `npm test` among them. The web typecheck is `npx tsc -b web --noEmit` on purpose: `npm run build -w web`
 also runs `vite build` (writes `web/dist/`), and `npm exec -w web -- tsc` swallows tsc's exit code, so
@@ -64,7 +67,9 @@ repaint or a hover-revealed panel is a manual check, run with the procedure in
 `bridge/src/` is grouped by data source: `udp/` (the AC remote telemetry protocol), `shm/`
 (the shared-memory page), `content/` (the AC install on disk), `cfg/` (the player's
 `Documents\Assetto Corsa\cfg`). `index.ts` only wires them to the
-transport modules beside it. Dev tooling (`mock-ac.js`, `record.ts`) lives in `bridge/scripts/`.
+transport modules beside it. Dev tooling lives in `bridge/scripts/`: `mock-ac.js`, and the demo recorder, whose rules
+(where a take opens, ends or is discarded, and how a pause is cut out) are the pure `stepTake` in `demoTake.ts`, with
+`record.ts` as its shell (arguments, socket, console, file).
 
 **Binary UDP protocol (`bridge/src/udp/parsers.ts`).** The delicate core. AC sends fixed-size
 little-endian structs at exact byte offsets: `HANDSHAKE_RESPONSE_SIZE = 408`,
