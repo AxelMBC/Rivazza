@@ -140,8 +140,9 @@ the Steam library configs), shared by the track and car modules.
 `content/cars/<car>/ui/ui_car.json` (→ `topSpeedKmh` on `SessionInfo`), and the top of its rev range from the
 same file's `powerCurve` (→ `maxRpm`, the shift bar's scale until it learns the car's shift point). The web no longer
 reads `topSpeedKmh` since the speedometer dial went; removing it is a pending follow-up, since it bumps
-`PROTOCOL_VERSION` and needs a demo re-record. These files routinely contain raw control characters that break `JSON.parse`,
-so both fields are regex-scanned out of the text — same garbage-tolerant philosophy as `parsers.ts`.
+`PROTOCOL_VERSION` and needs a demo re-record. The file's `class` and `tags` go out as written (→ `carTraits`): the web
+decides which category they mean. These files routinely contain raw control characters that break `JSON.parse`,
+so every field is regex-scanned out of the text — same garbage-tolerant philosophy as `parsers.ts`.
 
 **Player config (`bridge/src/cfg/`).** At each session start the bridge reads the input method from the
 player's `controls.ini` (→ `input` on `SessionInfo`) and the seven driving aids from `assists.ini` (→ `aids`),
@@ -187,9 +188,13 @@ IndexedDB (`rivazza`), one card per local day, driver, car, track and layout; on
 complete laps keep their trace, packed as one `Float32Array` per field. `useDayHistoryRecorder` saves a lap once the
 lap log and the recordings both hold it. 24 h after a card's last lap, `withoutExpired` drops its laps
 except those among the combination's three fastest over all days. The rules are pure and tested in `dayHistory.ts`;
-`lapStore.ts` only moves data, and its `DB_VERSION` must be bumped whenever a stored shape changes
-(the upgrade drops everything). Nothing live reads the history, a storage failure is logged once and otherwise
-ignored, and the demo build never opens the database. `components/DayHistory/` is the review screen that `App`'s
+`lapStore.ts` only moves data. Raising its `DB_VERSION` deletes every saved lap, the ones kept for good included, so new
+data goes in as an optional field that old cards lack, as `carTraits` did. A card keeps the car's raw class and tags, and
+`carCategory` (`lib/carCategory.ts`) turns them and the folder name into GT3, Formula, Prototype, Race, Street or Other
+each time the list is drawn, so a change to the rule also reaches the laps already saved. `groupByTrack` splits each
+track's cards by category, and the fastest lap of each gets the best-lap accent. Nothing live reads the history, a
+storage failure is logged once and otherwise ignored, and the demo build never opens the database.
+`components/DayHistory/` is the review screen that `App`'s
 `WaitingScreen` shows between sessions. It selects by click, unlike the live dashboard: no session means no game focus
 to steal, so the header badge reads "Click mode" until one starts. A saved lap's
 rank (1-3) stands in for its lap number, with the text supplied by a `LapNames` pair (`lib/lapNames.ts`).

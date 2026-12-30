@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import type { CarTraits } from "@rivazza/protocol";
+
 import { AC_PATH } from "./acPath.js";
 
 // Below this the curve is a placeholder (mods ship `[[0, 0]]`), not an engine's rev range.
@@ -40,6 +42,16 @@ export const maxRpmFromUiCar = (text: string): number | null => {
   return maxRpm >= MIN_CURVE_RPM ? maxRpm : null;
 };
 
+export const carTraitsFromUiCar = (text: string): CarTraits | null => {
+  const carClass = text.match(/"class"\s*:\s*"([^"]*)"/i)?.[1] || null;
+  const tagList =
+    text.match(/"tags"\s*:\s*\[((?:\s*"[^"]*"\s*,?)*)/i)?.[1] ?? "";
+  const tags = [...tagList.matchAll(/"([^"]*)"/g)]
+    .map(([, tag]) => tag)
+    .filter(Boolean);
+  return carClass || tags.length > 0 ? { class: carClass, tags } : null;
+};
+
 export const resolveCarTopSpeed = (carName: string): number | null => {
   const text = readUiCar(carName);
   return text === null ? null : topSpeedFromUiCar(text);
@@ -48,4 +60,9 @@ export const resolveCarTopSpeed = (carName: string): number | null => {
 export const resolveCarMaxRpm = (carName: string): number | null => {
   const text = readUiCar(carName);
   return text === null ? null : maxRpmFromUiCar(text);
+};
+
+export const resolveCarTraits = (carName: string): CarTraits | null => {
+  const text = readUiCar(carName);
+  return text === null ? null : carTraitsFromUiCar(text);
 };

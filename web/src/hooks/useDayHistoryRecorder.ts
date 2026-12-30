@@ -27,6 +27,7 @@ export const useDayHistoryRecorder = (
       const { meta, edges, sections, lanes } = session;
       saveLap({
         combination: session,
+        carTraits: session.carTraits ?? null,
         lap: {
           finishedAt: Date.now(),
           timeMs: record.timeMs,

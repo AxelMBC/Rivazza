@@ -24,7 +24,8 @@ Assetto Corsa ──UDP 9996──▶ bridge (Node) ──WebSocket :3001──�
 - Ghost of that best lap on the track map
 - Day history between sessions: the last 24 hours' laps per car and track, with each day's three
   fastest to review one at a time on the map, with speed, pedal and delta traces. The three fastest
-  of all days stay for good (kept in the browser)
+  of all days stay for good (kept in the browser). Each track's best laps are split by car category
+  (Formula, Prototype, GT3, Race, Street or Other) when it has more than one
 - Live throttle / brake bars and lateral/longitudinal G-meter
 - 2D track map with pedal-colored driving lines (green throttle, red brake,
   yellow coast), per-lap colored history, cursor-anchored wheel zoom, `+`/`−`

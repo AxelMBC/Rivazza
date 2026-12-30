@@ -18,10 +18,15 @@ export type SessionInfo = {
   // the field; read it as `null`.
   maxRpm?: number | null;
   // Absent on a session from a bridge or recording that predates the field; read it as `null`.
+  carTraits?: CarTraits | null;
+  // Absent on a session from a bridge or recording that predates the field; read it as `null`.
   input?: InputDevice | null;
   // Absent on a session from a bridge or recording that predates the field; read it as `null`.
   aids?: DrivingAids | null;
 };
+
+// The class and tags of the car's ui_car.json, as the file writes them.
+export type CarTraits = { class: string | null; tags: string[] };
 
 export type InputDevice = "wheel" | "gamepad" | "keyboard" | "mouse";
 

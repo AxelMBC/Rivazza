@@ -7,7 +7,11 @@ import {
 
 import { readDrivingAids } from "./cfg/assistsIni.js";
 import { readInputDevice } from "./cfg/controlsIni.js";
-import { resolveCarMaxRpm, resolveCarTopSpeed } from "./content/carAssets.js";
+import {
+  resolveCarMaxRpm,
+  resolveCarTopSpeed,
+  resolveCarTraits,
+} from "./content/carAssets.js";
 import {
   resolveTrackAssetsForSession,
   type ReadLayoutTokens,
@@ -75,6 +79,7 @@ export const createSession = (
         lanes: assets?.lanes ?? null,
         topSpeedKmh: resolveCarTopSpeed(handshake.carName),
         maxRpm: resolveCarMaxRpm(handshake.carName),
+        carTraits: resolveCarTraits(handshake.carName),
         input: readInputDevice(),
         aids: readDrivingAids(),
       };

@@ -1,7 +1,9 @@
-import type { SessionInfo } from "@rivazza/protocol";
+import type { CarTraits, SessionInfo } from "@rivazza/protocol";
 
 import type { LapStatus } from "../hooks/useLapHistory";
 import type { LapTelemetrySample } from "../hooks/useLapRecordings";
+
+import { carCategory, type CarCategory } from "./carCategory";
 
 export const RANKED_LAPS = 3;
 const CARD_LIFETIME_MS = 24 * 60 * 60 * 1000;
@@ -21,7 +23,12 @@ export type SavedLap = {
   hasTrace: boolean;
 };
 
-export type DayCard = Combination & { day: string; laps: SavedLap[] };
+export type DayCard = Combination & {
+  day: string;
+  laps: SavedLap[];
+  // Absent on a card saved before the field existed, or whose sessions never reported it.
+  carTraits?: CarTraits;
+};
 
 export type FinishedLap = Omit<SavedLap, "hasTrace">;
 
@@ -52,6 +59,11 @@ export const emptyCard = (
   trackConfig,
   laps: [],
 });
+
+export const withCarTraits = (
+  card: DayCard,
+  carTraits: CarTraits | null,
+): DayCard => (carTraits ? { ...card, carTraits } : card);
 
 export const cardKey = (card: DayCard): CardKey => [
   card.day,
@@ -87,23 +99,44 @@ const byBestLap = (a: DayCard, b: DayCard): number => {
   return bestA ? -1 : 1;
 };
 
-export const groupByTrack = (cards: readonly DayCard[]): DayCard[][] => {
-  const groups = new Map<string, DayCard[]>();
+const groupBy = <K>(
+  cards: readonly DayCard[],
+  keyOf: (card: DayCard) => K,
+): Map<K, DayCard[]> => {
+  const groups = new Map<K, DayCard[]>();
   for (const card of cards) {
-    const id = trackId(card);
-    groups.set(id, [...(groups.get(id) ?? []), card]);
+    const key = keyOf(card);
+    groups.set(key, [...(groups.get(key) ?? []), card]);
   }
-  const groupLastLapAt = (group: DayCard[]) =>
-    Math.max(...group.map(lastLapAt));
-  return [...groups.values()]
-    .sort((a, b) => groupLastLapAt(b) - groupLastLapAt(a))
-    .map((group) => group.sort(byBestLap));
+  return groups;
 };
 
-export const fastestOfEachTrack = (
-  groups: readonly DayCard[][],
+export type CategoryGroup = { category: CarCategory; cards: DayCard[] };
+
+// Sorting before the split also orders the categories: each one starts at its first card.
+const splitByCategory = (trackCards: readonly DayCard[]): CategoryGroup[] =>
+  [
+    ...groupBy([...trackCards].sort(byBestLap), ({ car, carTraits }) =>
+      carCategory(car, carTraits ?? null),
+    ),
+  ].map(([category, cards]) => ({ category, cards }));
+
+export const groupByTrack = (cards: readonly DayCard[]): CategoryGroup[][] => {
+  const groupLastLapAt = (group: DayCard[]) =>
+    Math.max(...group.map(lastLapAt));
+  return [...groupBy(cards, trackId).values()]
+    .sort((a, b) => groupLastLapAt(b) - groupLastLapAt(a))
+    .map(splitByCategory);
+};
+
+export const fastestOfEachCategory = (
+  tracks: readonly CategoryGroup[][],
 ): Set<SavedLap> =>
-  new Set(groups.flatMap(([fastest]) => rankedLaps(fastest.laps).slice(0, 1)));
+  new Set(
+    tracks
+      .flat()
+      .flatMap(({ cards: [fastest] }) => rankedLaps(fastest.laps).slice(0, 1)),
+  );
 
 export type LapRun = {
   card: DayCard;

@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 
 import {
   cardId,
-  fastestOfEachTrack,
+  fastestOfEachCategory,
   groupByTrack,
   rankedLaps,
   trackId,
@@ -46,8 +46,8 @@ export const DayHistory = ({ cards, now }: Props) => {
 
   const selectedId = cardId(card);
 
-  const groups = groupByTrack(cards);
-  const fastestLaps = fastestOfEachTrack(groups);
+  const tracks = groupByTrack(cards);
+  const fastestLaps = fastestOfEachCategory(tracks);
   const showsDriver = new Set(cards.map(({ driver }) => driver)).size > 1;
 
   // `picked` is new on every click, so a selected row that was scrolled half away comes back too.
@@ -81,10 +81,10 @@ export const DayHistory = ({ cards, now }: Props) => {
           ref={bestLapsRef}
           className="space-y-3 rounded-lg border border-edge bg-surface py-3 lg:min-h-0 lg:overflow-y-auto"
         >
-          {groups.map((group) => (
+          {tracks.map((categories) => (
             <TrackGroup
-              key={trackId(group[0])}
-              cards={group}
+              key={trackId(categories[0].cards[0])}
+              categories={categories}
               now={now}
               fastestLaps={fastestLaps}
               showsDriver={showsDriver}

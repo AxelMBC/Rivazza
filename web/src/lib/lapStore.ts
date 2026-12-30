@@ -1,4 +1,4 @@
-import type { SessionInfo } from "@rivazza/protocol";
+import type { CarTraits, SessionInfo } from "@rivazza/protocol";
 
 import type { LapTelemetrySample } from "../hooks/useLapRecordings";
 
@@ -13,6 +13,7 @@ import {
   trackKey,
   unpackTrace,
   unusedTracks,
+  withCarTraits,
   withoutExpired,
   type Combination,
   type DayCard,
@@ -21,7 +22,7 @@ import {
 } from "./dayHistory";
 
 const DB_NAME = "rivazza";
-// Bump whenever a stored shape changes: the upgrade drops every store, and losing a day's laps is cheap.
+// A bump deletes every saved lap, the kept best ones included: add an optional field instead, which needs none.
 const DB_VERSION = 2;
 const CARDS = "cards";
 const TRACES = "traces";
@@ -142,6 +143,7 @@ const deleteUnusedTracks = async (
 
 type LapToSave = {
   combination: Combination;
+  carTraits: CarTraits | null;
   lap: FinishedLap;
   samples: readonly LapTelemetrySample[];
   track: StoredTrack | null;
@@ -149,6 +151,7 @@ type LapToSave = {
 
 export const saveLap = ({
   combination,
+  carTraits,
   lap,
   samples,
   track,
@@ -160,7 +163,7 @@ export const saveLap = ({
     const current = saved.find((card) => cardId(card) === id) ?? empty;
     if (track) stores.tracks.put(track, trackKey(empty));
 
-    const update = addLap(current, lap);
+    const update = addLap(withCarTraits(current, carTraits), lap);
     if (update) {
       stores.cards.put(update.card, cardKey(update.card));
       if (update.keepsTrace)

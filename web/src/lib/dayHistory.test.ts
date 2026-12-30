@@ -5,8 +5,9 @@ import { toSample } from "../hooks/useLapRecordings";
 
 import {
   addLap,
+  cardKey,
   emptyCard,
-  fastestOfEachTrack,
+  fastestOfEachCategory,
   groupByTrack,
   lapRuns,
   localDay,
@@ -14,6 +15,7 @@ import {
   rankedLaps,
   unpackTrace,
   unusedTracks,
+  withCarTraits,
   withoutExpired,
   type DayCard,
   type FinishedLap,
@@ -169,16 +171,49 @@ describe("addLap", () => {
   });
 });
 
+describe("withCarTraits", () => {
+  const formula = { class: "race", tags: ["Formula 1"] };
+
+  test("a card started without class and tags takes the session's and stays the same card", () => {
+    const card = cardWith(lapAt(0, 99_900));
+    const updated = withCarTraits(card, formula);
+    assert.deepEqual(updated, { ...card, carTraits: formula });
+    assert.deepEqual(cardKey(updated), cardKey(card));
+    assert.deepEqual(
+      addLap(updated, lapAt(2, 100_200))?.card.carTraits,
+      formula,
+    );
+  });
+
+  test("a session that reports none leaves the ones the card had", () => {
+    const card = withCarTraits(cardWith(lapAt(0, 99_900)), formula);
+    assert.deepEqual(withCarTraits(card, null).carTraits, formula);
+  });
+
+  test("the last session's replace the ones the card had", () => {
+    const card = withCarTraits(cardWith(lapAt(0, 99_900)), formula);
+    const edited = { class: "race", tags: ["f1"] };
+    assert.deepEqual(withCarTraits(card, edited).carTraits, edited);
+  });
+});
+
+const GT3 = { class: "race", tags: ["gt3"] };
+const STREET = { class: "street", tags: [] };
+
 describe("groupByTrack", () => {
   const magione = { track: "magione", trackConfig: "" };
   const abarth = { car: "abarth500" };
+  const cardsByTrack = (cards: DayCard[]) =>
+    groupByTrack(cards).map((categories) =>
+      categories.flatMap((group) => group.cards),
+    );
 
   test("the track with the latest lap comes first, its cars fastest first", () => {
     const abarthAtImola = { ...cardWith(lapAt(3, 130_000)), ...abarth };
     const ferrariAtImola = cardWith(lapAt(0, 99_900));
     const ferrariAtMagione = { ...cardWith(lapAt(6, 80_000)), ...magione };
     assert.deepEqual(
-      groupByTrack([abarthAtImola, ferrariAtImola, ferrariAtMagione]),
+      cardsByTrack([abarthAtImola, ferrariAtImola, ferrariAtMagione]),
       [[ferrariAtMagione], [ferrariAtImola, abarthAtImola]],
     );
   });
@@ -186,7 +221,7 @@ describe("groupByTrack", () => {
   test("two layouts of one track are two groups", () => {
     const gp = cardWith(lapAt(3, 99_900));
     const short = { ...cardWith(lapAt(0, 60_000)), trackConfig: "short" };
-    assert.deepEqual(groupByTrack([gp, short]), [[gp], [short]]);
+    assert.deepEqual(cardsByTrack([gp, short]), [[gp], [short]]);
   });
 
   test("the same car on two days keeps a card for each, the faster first", () => {
@@ -195,7 +230,7 @@ describe("groupByTrack", () => {
       ...cardWith(lapAt(-3 * 24 * 60, 99_900)),
       day: "2026-12-24",
     };
-    assert.deepEqual(groupByTrack([today, past]), [[past, today]]);
+    assert.deepEqual(cardsByTrack([today, past]), [[past, today]]);
   });
 
   test("cards with no ranked lap come last, latest first", () => {
@@ -204,18 +239,59 @@ describe("groupByTrack", () => {
     const older = { ...invalidAt(3), car: "older" };
     const latest = { ...invalidAt(6), car: "latest" };
     const timed = cardWith(lapAt(0, 99_900));
-    assert.deepEqual(groupByTrack([older, latest, timed]), [
+    assert.deepEqual(cardsByTrack([older, latest, timed]), [
       [timed, latest, older],
+    ]);
+  });
+
+  test("a mixed track is split by category, the quickest category first", () => {
+    const bmw = { ...cardWith(lapAt(6, 105_000)), car: "bmw_m4_gt3_acc" };
+    const mercedes = {
+      ...cardWith(lapAt(3, 104_000)),
+      car: "mercedes_sls_gt3",
+    };
+    const formula = {
+      ...cardWith(lapAt(0, 80_000)),
+      carTraits: { class: "race", tags: ["Formula 1"] },
+    };
+    assert.deepEqual(groupByTrack([bmw, mercedes, formula]), [
+      [
+        { category: "Formula", cards: [formula] },
+        { category: "GT3", cards: [mercedes, bmw] },
+      ],
+    ]);
+  });
+
+  test("cars of one category stay in one group", () => {
+    const bmw = { ...cardWith(lapAt(0, 105_000)), car: "bmw_m4_gt3_acc" };
+    const z06 = { ...cardWith(lapAt(3, 104_000)), car: "z06", carTraits: GT3 };
+    assert.deepEqual(groupByTrack([bmw, z06]), [
+      [{ category: "GT3", cards: [z06, bmw] }],
+    ]);
+  });
+
+  test("categories with no ranked lap come last, the latest driven first", () => {
+    const invalidAt = (minute: number) =>
+      cardWith(lapAt(minute, 90_000, { status: "invalid" }));
+    const other = invalidAt(3);
+    const street = { ...invalidAt(6), carTraits: STREET };
+    const gt3 = { ...cardWith(lapAt(0, 105_000)), carTraits: GT3 };
+    assert.deepEqual(groupByTrack([other, street, gt3]), [
+      [
+        { category: "GT3", cards: [gt3] },
+        { category: "Street", cards: [street] },
+        { category: "Other", cards: [other] },
+      ],
     ]);
   });
 });
 
-describe("fastestOfEachTrack", () => {
+describe("fastestOfEachCategory", () => {
   const fastestOf = (...cards: DayCard[]) => [
-    ...fastestOfEachTrack(groupByTrack(cards)),
+    ...fastestOfEachCategory(groupByTrack(cards)),
   ];
 
-  test("two cars on one track give one lap, and each layout its own", () => {
+  test("two cars of one category give one lap, and each layout its own", () => {
     const ferrari = cardWith(lapAt(0, 99_900), lapAt(2, 100_200));
     const abarth = { ...cardWith(lapAt(6, 130_000)), car: "abarth500" };
     const short = { ...cardWith(lapAt(4, 60_000)), trackConfig: "short" };
@@ -231,7 +307,23 @@ describe("fastestOfEachTrack", () => {
     assert.deepEqual(fastestOf(later, earlier), [earlier.laps[0]]);
   });
 
-  test("a track with no ranked lap gives none", () => {
+  test("each category of a track gives its own lap, on each layout", () => {
+    const gt3 = { ...cardWith(lapAt(0, 104_000)), carTraits: GT3 };
+    const slowerGt3 = { ...cardWith(lapAt(1, 105_000)), car: "bmw_z4_gt3" };
+    const street = { ...cardWith(lapAt(2, 130_000)), carTraits: STREET };
+    const shortGt3 = {
+      ...cardWith(lapAt(-3, 60_000)),
+      trackConfig: "short",
+      carTraits: GT3,
+    };
+    assert.deepEqual(fastestOf(slowerGt3, street, shortGt3, gt3), [
+      gt3.laps[0],
+      street.laps[0],
+      shortGt3.laps[0],
+    ]);
+  });
+
+  test("a category with no ranked lap gives none", () => {
     const card = cardWith(lapAt(0, 95_000, { status: "invalid" }));
     assert.deepEqual(fastestOf(card), []);
   });
