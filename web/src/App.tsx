@@ -82,7 +82,8 @@ const WaitingScreen = ({ status }: { status: ConnectionStatus }) => {
       <p className="max-w-md text-sm text-ink-muted">{instruction}</p>
       {history.status === "ready" && (
         <p className="max-w-md text-sm text-ink-muted">
-          Your finished laps will appear here and stay for 24 hours.
+          Your finished laps will appear here for 24 hours. The three fastest
+          with each car and track stay.
         </p>
       )}
     </div>

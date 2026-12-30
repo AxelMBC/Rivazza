@@ -1,12 +1,9 @@
-import {
-  cardId,
-  lapsLatestFirst,
-  localDay,
-  type DayCard,
-} from "../../lib/dayHistory";
+import { cardId, lapsLatestFirst, type DayCard } from "../../lib/dayHistory";
 import { formatLapTime, formatTimeOfDay, prettifyName } from "../../lib/format";
 import { lapStatusTag } from "../../lib/lapStatus";
 import { LapStatusChip } from "../LapStatusChip";
+
+import { dayLabel } from "./dayLabel";
 
 const drivenOn = ({ track, trackConfig }: DayCard): string => {
   const names = [track, trackConfig].filter(Boolean).map(prettifyName);
@@ -16,8 +13,6 @@ const drivenOn = ({ track, trackConfig }: DayCard): string => {
 type Props = { cards: readonly DayCard[]; now: number };
 
 export const DayLapList = ({ cards, now }: Props) => {
-  const today = localDay(now);
-
   return (
     <ul className="space-y-2 rounded-lg border border-edge bg-surface px-4 py-3 text-sm tabular-nums lg:min-h-0 lg:overflow-y-auto">
       {lapsLatestFirst(cards).map(({ card, lap, rank }) => (
@@ -40,8 +35,9 @@ export const DayLapList = ({ cards, now }: Props) => {
             )}
           </div>
           <p className="text-xs text-ink-muted">
-            {card.day !== today && "Yesterday · "}
-            {drivenOn(card)} · {prettifyName(card.car)}
+            {[dayLabel(card.day, now), drivenOn(card), prettifyName(card.car)]
+              .filter(Boolean)
+              .join(" · ")}
           </p>
         </li>
       ))}

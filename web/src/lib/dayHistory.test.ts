@@ -6,13 +6,13 @@ import { toSample } from "../hooks/useLapRecordings";
 import {
   addLap,
   emptyCard,
-  isExpired,
   lapsLatestFirst,
   localDay,
   packTrace,
   rankedLaps,
   unpackTrace,
   unusedTracks,
+  withoutExpired,
   type DayCard,
   type FinishedLap,
 } from "./dayHistory";
@@ -190,17 +190,88 @@ describe("lapsLatestFirst", () => {
   });
 });
 
-describe("isExpired", () => {
-  const lastLapAtTen = cardWith(lapAt(0, 99_900), lapAt(600, 99_800));
-  const tenPm = NOON + 10 * HOUR_MS;
+describe("withoutExpired", () => {
+  const DAY_MINUTES = 24 * 60;
+  const dayCard = (day: number, ...times: number[]): DayCard => ({
+    ...cardWith(...times.map((time, i) => lapAt(day * DAY_MINUTES + i, time))),
+    day: localDay(NOON + day * 24 * HOUR_MS),
+  });
+  const noonOf = (day: number) => NOON + day * 24 * HOUR_MS;
+  const timesOf = (cards: DayCard[]) =>
+    cards.map((card) => card.laps.map((lap) => lap.timeMs));
 
-  test("a card from 22:00 is still there at 10:00", () => {
-    assert.equal(isExpired(lastLapAtTen, tenPm + 12 * HOUR_MS), false);
+  test("a card keeps every lap until 24 hours after its last one, not its first", () => {
+    const card = cardWith(
+      lapAt(0, 99_900),
+      lapAt(600, 130_000, { status: "out" }),
+    );
+    const tenPm = NOON + 10 * HOUR_MS;
+    const [kept] = withoutExpired([card], tenPm + 24 * HOUR_MS - 1);
+    assert.equal(kept, card);
+    assert.deepEqual(timesOf(withoutExpired([card], tenPm + 24 * HOUR_MS)), [
+      [99_900],
+    ]);
   });
 
-  test("a card goes 24 hours after its last lap, not its first", () => {
-    assert.equal(isExpired(lastLapAtTen, tenPm + 24 * HOUR_MS - 1), false);
-    assert.equal(isExpired(lastLapAtTen, tenPm + 24 * HOUR_MS), true);
+  test("an expired card keeps only its ranked laps", () => {
+    const card = cardWith(
+      lapAt(0, 100_600),
+      lapAt(2, 95_000, { status: "invalid" }),
+      lapAt(4, 99_900),
+      lapAt(6, 100_000),
+      lapAt(8, 100_200),
+    );
+    assert.deepEqual(timesOf(withoutExpired([card], noonOf(3))), [
+      [99_900, 100_000, 100_200],
+    ]);
+  });
+
+  test("an expired card with no ranked lap goes", () => {
+    const card = cardWith(lapAt(0, 95_000, { status: "invalid" }));
+    assert.deepEqual(withoutExpired([card], noonOf(3)), []);
+  });
+
+  test("three laps are kept over all the past days, not three per day", () => {
+    const cards = [
+      dayCard(0, 99_000, 101_000),
+      dayCard(1, 102_000, 103_000),
+      dayCard(2, 98_000, 100_000),
+    ];
+    assert.deepEqual(timesOf(withoutExpired(cards, noonOf(9))), [
+      [99_000],
+      [98_000, 100_000],
+    ]);
+  });
+
+  test("a faster lap today removes the slowest of the kept three", () => {
+    const past = dayCard(0, 99_000, 100_000, 101_000);
+    const today = dayCard(5, 98_000);
+    assert.deepEqual(timesOf(withoutExpired([past, today], noonOf(5))), [
+      [99_000, 100_000],
+      [98_000],
+    ]);
+  });
+
+  test("slower laps today stay beside the kept ones for their 24 hours", () => {
+    const past = dayCard(0, 99_000, 100_000, 101_000);
+    const today = dayCard(5, 104_000, 105_000);
+    const kept = withoutExpired([past, today], noonOf(5));
+    assert.equal(kept[0], past);
+    assert.equal(kept[1], today);
+    assert.deepEqual(withoutExpired(kept, noonOf(7)), [past]);
+  });
+
+  test("another car, driver or layout has its own three", () => {
+    const imola = dayCard(0, 99_000, 99_100, 99_200);
+    const others = [
+      { ...dayCard(0, 110_000), car: "abarth500" },
+      { ...dayCard(0, 111_000), driver: "Guest" },
+      { ...dayCard(0, 112_000), trackConfig: "short" },
+    ];
+    assert.deepEqual(withoutExpired([imola, ...others], noonOf(3)), [
+      imola,
+      ...others,
+    ]);
   });
 });
 

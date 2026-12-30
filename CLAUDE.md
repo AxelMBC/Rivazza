@@ -185,8 +185,9 @@ next valid complete lap the comparisons show placeholders. Saved laps (below) ne
 **Day history (`web/src/lib/dayHistory.ts`, `lib/lapStore.ts`).** The live build saves every finished lap to
 IndexedDB (`rivazza`), one card per local day, driver, car, track and layout; only a card's three fastest valid
 complete laps keep their trace, packed as one `Float32Array` per field. `useDayHistoryRecorder` saves a lap once the
-lap log and the recordings both hold it. A card is deleted 24 h after its last lap. The rules are pure and tested in
-`dayHistory.ts`; `lapStore.ts` only moves data, and its `DB_VERSION` must be bumped whenever a stored shape changes
+lap log and the recordings both hold it. 24 h after a card's last lap, `withoutExpired` drops its laps
+except those among the combination's three fastest over all days. The rules are pure and tested in `dayHistory.ts`;
+`lapStore.ts` only moves data, and its `DB_VERSION` must be bumped whenever a stored shape changes
 (the upgrade drops everything). Nothing live reads the history, a storage failure is logged once and otherwise
 ignored, and the demo build never opens the database. `components/DayHistory/` is the review screen that `App`'s
 `WaitingScreen` shows between sessions. It selects by click, unlike the live dashboard: no session means no game focus

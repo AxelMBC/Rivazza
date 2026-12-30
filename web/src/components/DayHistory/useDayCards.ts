@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { isExpired, type DayCard } from "../../lib/dayHistory";
+import { withoutExpired, type DayCard } from "../../lib/dayHistory";
 import { listCards, reportStorageFailure } from "../../lib/lapStore";
 
 const CLOCK_TICK_MS = 60_000;
@@ -31,11 +31,17 @@ export const useDayCards = (): { history: DayCards; now: number } => {
   }, []);
 
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), CLOCK_TICK_MS);
+    const timer = setInterval(() => {
+      const tickedAt = Date.now();
+      setNow(tickedAt);
+      setHistory((shown) =>
+        shown.status === "ready"
+          ? { ...shown, cards: withoutExpired(shown.cards, tickedAt) }
+          : shown,
+      );
+    }, CLOCK_TICK_MS);
     return () => clearInterval(timer);
   }, []);
 
-  if (history.status !== "ready") return { history, now };
-  const cards = history.cards.filter((card) => !isExpired(card, now));
-  return { history: { status: "ready", cards }, now };
+  return { history, now };
 };

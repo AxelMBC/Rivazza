@@ -1,15 +1,12 @@
-import {
-  lastLapAt,
-  localDay,
-  rankedLaps,
-  type DayCard,
-} from "../../lib/dayHistory";
+import { lastLapAt, rankedLaps, type DayCard } from "../../lib/dayHistory";
 import {
   formatGap,
   formatLapTime,
   formatTimeOfDay,
   prettifyName,
 } from "../../lib/format";
+
+import { dayLabel } from "./dayLabel";
 
 type Props = {
   card: DayCard;
@@ -32,7 +29,7 @@ export const HistoryCard = ({
   const isSelected = selectedRank !== null;
   const ranked = rankedLaps(card.laps);
   const lastAt = lastLapAt(card);
-  const isFromYesterday = card.day !== localDay(now);
+  const day = dayLabel(card.day, now);
 
   return (
     <li
@@ -59,7 +56,7 @@ export const HistoryCard = ({
             )}
           </span>
           <span className="shrink-0 text-xs text-ink-muted tabular-nums">
-            {isFromYesterday && "Yesterday "}
+            {day && `${day} `}
             {formatTimeOfDay(lastAt)}
           </span>
         </span>

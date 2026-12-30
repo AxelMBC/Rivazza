@@ -128,8 +128,41 @@ export const addLap = (card: DayCard, lap: FinishedLap): CardUpdate | null => {
 export const lastLapAt = (card: DayCard): number =>
   Math.max(...card.laps.map((lap) => lap.finishedAt));
 
-export const isExpired = (card: DayCard, now: number): boolean =>
+const isExpired = (card: DayCard, now: number): boolean =>
   now - lastLapAt(card) >= CARD_LIFETIME_MS;
+
+const combinationId = ({ driver, car, track, trackConfig }: Combination) =>
+  JSON.stringify([driver, car, track, trackConfig]);
+
+const fastestOfAllDays = (cards: readonly DayCard[]): Set<SavedLap> => {
+  const lapsByCombination = new Map<string, SavedLap[]>();
+  for (const card of cards) {
+    const id = combinationId(card);
+    lapsByCombination.set(id, [
+      ...(lapsByCombination.get(id) ?? []),
+      ...card.laps,
+    ]);
+  }
+  return new Set(
+    [...lapsByCombination.values()].flatMap((laps) =>
+      rankedLaps(laps).slice(0, RANKED_LAPS),
+    ),
+  );
+};
+
+// A card that loses nothing is returned as the same object: the review reloads when its card changes.
+export const withoutExpired = (
+  cards: readonly DayCard[],
+  now: number,
+): DayCard[] => {
+  const fastest = fastestOfAllDays(cards);
+  return cards.flatMap((card) => {
+    if (!isExpired(card, now)) return [card];
+    const laps = card.laps.filter((lap) => fastest.has(lap));
+    if (laps.length === card.laps.length) return [card];
+    return laps.length > 0 ? [{ ...card, laps }] : [];
+  });
+};
 
 export const unusedTracks = (
   stored: readonly TrackKey[],

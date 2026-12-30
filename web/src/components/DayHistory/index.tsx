@@ -22,7 +22,10 @@ export const DayHistory = ({ cards, now }: Props) => {
     pickedCard ??
     cards.find(({ laps }) => rankedLaps(laps).length > 0) ??
     cards[0];
-  const rank = pickedCard && picked ? picked.rank : 1;
+  // The picked lap can expire while its card stays.
+  const isPickedLapKept =
+    picked !== null && picked.rank <= rankedLaps(card.laps).length;
+  const rank = pickedCard && isPickedLapKept ? picked.rank : 1;
 
   const saved = useSavedCard(card);
   // While another card loads, the lap reviewed before it stays on screen.
@@ -43,7 +46,7 @@ export const DayHistory = ({ cards, now }: Props) => {
   return (
     <div className="flex shrink-0 flex-col gap-3 lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[24rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,auto)_minmax(35%,1fr)] lg:gap-x-4">
       <section className="flex flex-col gap-2 lg:min-h-0">
-        <h2 className={HEADING_CLASS}>Today's laps</h2>
+        <h2 className={HEADING_CLASS}>Best laps</h2>
         <ul className="space-y-2 lg:min-h-0 lg:overflow-y-auto">
           {cards.map((entry) => {
             const id = cardId(entry);

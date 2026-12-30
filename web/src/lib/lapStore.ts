@@ -7,13 +7,13 @@ import {
   cardId,
   cardKey,
   emptyCard,
-  isExpired,
   lastLapAt,
   packTrace,
   rankedLaps,
   trackKey,
   unpackTrace,
   unusedTracks,
+  withoutExpired,
   type Combination,
   type DayCard,
   type FinishedLap,
@@ -113,13 +113,18 @@ const deleteExpired = (
   cards: readonly DayCard[],
   now: number,
 ): DayCard[] => {
+  const kept = withoutExpired(cards, now);
+  const keptById = new Map(kept.map((card) => [cardId(card), card]));
   for (const card of cards) {
-    if (!isExpired(card, now)) continue;
-    stores.cards.delete(cardKey(card));
+    const keptCard = keptById.get(cardId(card));
+    if (keptCard === card) continue;
+    if (keptCard) stores.cards.put(keptCard, cardKey(card));
+    else stores.cards.delete(cardKey(card));
     for (const lap of rankedLaps(card.laps))
-      stores.traces.delete(traceKey(card, lap.finishedAt));
+      if (!keptCard?.laps.includes(lap))
+        stores.traces.delete(traceKey(card, lap.finishedAt));
   }
-  return cards.filter((card) => !isExpired(card, now));
+  return kept;
 };
 
 const deleteUnusedTracks = async (
@@ -150,10 +155,9 @@ export const saveLap = ({
 }: LapToSave): Promise<void> =>
   inTransaction("readwrite", async (stores) => {
     const saved = await readCards(stores);
-    const cards = deleteExpired(stores, saved, lap.finishedAt);
     const empty = emptyCard(combination, lap.finishedAt);
     const id = cardId(empty);
-    const current = cards.find((card) => cardId(card) === id) ?? empty;
+    const current = saved.find((card) => cardId(card) === id) ?? empty;
     if (track) stores.tracks.put(track, trackKey(empty));
 
     const update = addLap(current, lap);
@@ -167,7 +171,13 @@ export const saveLap = ({
       for (const finishedAt of update.droppedTraces)
         stores.traces.delete(traceKey(update.card, finishedAt));
     }
-    await deleteUnusedTracks(stores, [...cards, update?.card ?? current]);
+    const others = saved.filter((card) => card !== current);
+    const cards = deleteExpired(
+      stores,
+      [...others, update?.card ?? current],
+      lap.finishedAt,
+    );
+    await deleteUnusedTracks(stores, cards);
   });
 
 export const listCards = (now: number): Promise<DayCard[]> =>
