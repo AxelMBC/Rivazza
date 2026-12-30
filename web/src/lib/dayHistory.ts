@@ -67,15 +67,51 @@ export const trackKey = (
 
 export const cardId = (card: DayCard): string => JSON.stringify(cardKey(card));
 
+export const trackId = (card: DayCard): string =>
+  JSON.stringify(trackKey(card));
+
+const fastestFirst = (a: SavedLap, b: SavedLap): number =>
+  a.timeMs - b.timeMs || a.finishedAt - b.finishedAt;
+
 export const rankedLaps = (laps: readonly SavedLap[]): SavedLap[] =>
-  laps
-    .filter((lap) => lap.hasTrace)
-    .sort((a, b) => a.timeMs - b.timeMs || a.finishedAt - b.finishedAt);
+  laps.filter((lap) => lap.hasTrace).sort(fastestFirst);
 
-export type ListedLap = { card: DayCard; lap: SavedLap; rank: number | null };
+export const lastLapAt = (card: DayCard): number =>
+  Math.max(...card.laps.map((lap) => lap.finishedAt));
 
-export const lapsLatestFirst = (cards: readonly DayCard[]): ListedLap[] =>
-  cards
+const byBestLap = (a: DayCard, b: DayCard): number => {
+  const [bestA] = rankedLaps(a.laps);
+  const [bestB] = rankedLaps(b.laps);
+  if (bestA && bestB) return fastestFirst(bestA, bestB);
+  if (!bestA && !bestB) return lastLapAt(b) - lastLapAt(a);
+  return bestA ? -1 : 1;
+};
+
+export const groupByTrack = (cards: readonly DayCard[]): DayCard[][] => {
+  const groups = new Map<string, DayCard[]>();
+  for (const card of cards) {
+    const id = trackId(card);
+    groups.set(id, [...(groups.get(id) ?? []), card]);
+  }
+  const groupLastLapAt = (group: DayCard[]) =>
+    Math.max(...group.map(lastLapAt));
+  return [...groups.values()]
+    .sort((a, b) => groupLastLapAt(b) - groupLastLapAt(a))
+    .map((group) => group.sort(byBestLap));
+};
+
+export const fastestOfEachTrack = (
+  groups: readonly DayCard[][],
+): Set<SavedLap> =>
+  new Set(groups.flatMap(([fastest]) => rankedLaps(fastest.laps).slice(0, 1)));
+
+export type LapRun = {
+  card: DayCard;
+  laps: { lap: SavedLap; rank: number | null }[];
+};
+
+export const lapRuns = (cards: readonly DayCard[]): LapRun[] => {
+  const latestFirst = cards
     .flatMap((card) => {
       const ranked = rankedLaps(card.laps);
       return card.laps.map((lap) => ({
@@ -85,6 +121,15 @@ export const lapsLatestFirst = (cards: readonly DayCard[]): ListedLap[] =>
       }));
     })
     .sort((a, b) => b.lap.finishedAt - a.lap.finishedAt);
+
+  const runs: LapRun[] = [];
+  for (const { card, lap, rank } of latestFirst) {
+    const run = runs.at(-1);
+    if (run?.card === card) run.laps.push({ lap, rank });
+    else runs.push({ card, laps: [{ lap, rank }] });
+  }
+  return runs;
+};
 
 export type CardUpdate = {
   card: DayCard;
@@ -124,9 +169,6 @@ export const addLap = (card: DayCard, lap: FinishedLap): CardUpdate | null => {
       .map((saved) => saved.finishedAt),
   };
 };
-
-export const lastLapAt = (card: DayCard): number =>
-  Math.max(...card.laps.map((lap) => lap.finishedAt));
 
 const isExpired = (card: DayCard, now: number): boolean =>
   now - lastLapAt(card) >= CARD_LIFETIME_MS;

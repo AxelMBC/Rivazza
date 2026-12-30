@@ -6,7 +6,9 @@ import { toSample } from "../hooks/useLapRecordings";
 import {
   addLap,
   emptyCard,
-  lapsLatestFirst,
+  fastestOfEachTrack,
+  groupByTrack,
+  lapRuns,
   localDay,
   packTrace,
   rankedLaps,
@@ -167,26 +169,102 @@ describe("addLap", () => {
   });
 });
 
-describe("lapsLatestFirst", () => {
-  test("laps of every card interleave by time, each ranked within its card", () => {
+describe("groupByTrack", () => {
+  const magione = { track: "magione", trackConfig: "" };
+  const abarth = { car: "abarth500" };
+
+  test("the track with the latest lap comes first, its cars fastest first", () => {
+    const abarthAtImola = { ...cardWith(lapAt(3, 130_000)), ...abarth };
+    const ferrariAtImola = cardWith(lapAt(0, 99_900));
+    const ferrariAtMagione = { ...cardWith(lapAt(6, 80_000)), ...magione };
+    assert.deepEqual(
+      groupByTrack([abarthAtImola, ferrariAtImola, ferrariAtMagione]),
+      [[ferrariAtMagione], [ferrariAtImola, abarthAtImola]],
+    );
+  });
+
+  test("two layouts of one track are two groups", () => {
+    const gp = cardWith(lapAt(3, 99_900));
+    const short = { ...cardWith(lapAt(0, 60_000)), trackConfig: "short" };
+    assert.deepEqual(groupByTrack([gp, short]), [[gp], [short]]);
+  });
+
+  test("the same car on two days keeps a card for each, the faster first", () => {
+    const today = cardWith(lapAt(0, 100_200));
+    const past = {
+      ...cardWith(lapAt(-3 * 24 * 60, 99_900)),
+      day: "2026-12-24",
+    };
+    assert.deepEqual(groupByTrack([today, past]), [[past, today]]);
+  });
+
+  test("cards with no ranked lap come last, latest first", () => {
+    const invalidAt = (minute: number) =>
+      cardWith(lapAt(minute, 90_000, { status: "invalid" }));
+    const older = { ...invalidAt(3), car: "older" };
+    const latest = { ...invalidAt(6), car: "latest" };
+    const timed = cardWith(lapAt(0, 99_900));
+    assert.deepEqual(groupByTrack([older, latest, timed]), [
+      [timed, latest, older],
+    ]);
+  });
+});
+
+describe("fastestOfEachTrack", () => {
+  const fastestOf = (...cards: DayCard[]) => [
+    ...fastestOfEachTrack(groupByTrack(cards)),
+  ];
+
+  test("two cars on one track give one lap, and each layout its own", () => {
+    const ferrari = cardWith(lapAt(0, 99_900), lapAt(2, 100_200));
+    const abarth = { ...cardWith(lapAt(6, 130_000)), car: "abarth500" };
+    const short = { ...cardWith(lapAt(4, 60_000)), trackConfig: "short" };
+    assert.deepEqual(fastestOf(abarth, short, ferrari), [
+      ferrari.laps[0],
+      short.laps[0],
+    ]);
+  });
+
+  test("of two equal times the earlier lap wins", () => {
+    const later = cardWith(lapAt(4, 99_900));
+    const earlier = { ...cardWith(lapAt(2, 99_900)), car: "abarth500" };
+    assert.deepEqual(fastestOf(later, earlier), [earlier.laps[0]]);
+  });
+
+  test("a track with no ranked lap gives none", () => {
+    const card = cardWith(lapAt(0, 95_000, { status: "invalid" }));
+    assert.deepEqual(fastestOf(card), []);
+  });
+});
+
+describe("lapRuns", () => {
+  const runsOf = (...cards: DayCard[]) =>
+    lapRuns(cards).map(({ card, laps }) => [
+      card.track,
+      ...laps.map(({ lap, rank }) => [lap.timeMs, rank]),
+    ]);
+
+  test("alternating cars split into runs, each lap ranked within its card", () => {
     const imola = cardWith(lapAt(0, 100_200), lapAt(6, 99_900));
     const magione = {
-      ...cardWith(lapAt(3, 80_000), lapAt(9, 79_000, { status: "invalid" })),
+      ...cardWith(
+        lapAt(3, 80_000),
+        lapAt(9, 79_000, { status: "invalid" }),
+        lapAt(12, 81_000),
+      ),
       track: "magione",
     };
-    assert.deepEqual(
-      lapsLatestFirst([imola, magione]).map(({ card, lap, rank }) => [
-        card.track,
-        lap.timeMs,
-        rank,
-      ]),
-      [
-        ["magione", 79_000, null],
-        ["imola", 99_900, 1],
-        ["magione", 80_000, 1],
-        ["imola", 100_200, 2],
-      ],
-    );
+    assert.deepEqual(runsOf(imola, magione), [
+      ["magione", [81_000, 2], [79_000, null]],
+      ["imola", [99_900, 1]],
+      ["magione", [80_000, 1]],
+      ["imola", [100_200, 2]],
+    ]);
+  });
+
+  test("two sessions of one card with nothing between them stay one run", () => {
+    const card = cardWith(lapAt(0, 100_200), lapAt(300, 99_900));
+    assert.deepEqual(runsOf(card), [["imola", [99_900, 1], [100_200, 2]]]);
   });
 });
 
