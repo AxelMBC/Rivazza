@@ -64,6 +64,7 @@ export const ANCHOR_SNAP_M = 100;
 // Short enough to feel immediate, long enough that sweeping across the inset never commits a jump.
 export const INSET_DWELL_MS = 250;
 export const INSET_REST_SLOP_PX = 3;
+export const ZOOM_BUTTON_DWELL_MS = 250;
 // Newest samples kept out of the cached layer so the line never pokes ahead of
 // the delayed dot: ~100 m/s × FOLLOW_DELAY_MS ≈ 12 m at 1 m spacing.
 export const TIP_HOLDBACK = 16;

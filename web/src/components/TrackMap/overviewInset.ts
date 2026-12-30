@@ -17,6 +17,9 @@ export const insetRect = (width: number, height: number): Inset => {
 export const insideRect = (r: Rect, p: Point) =>
   p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
 
+export const isOverInset = (inset: Inset | null, p: Point): boolean =>
+  inset !== null && insideRect(inset, p);
+
 export const viewCentre = (zoom: Zoom, width: number, height: number) => ({
   x: (width / 2 - zoom.ox) / zoom.level,
   y: (height / 2 - zoom.oy) / zoom.level,

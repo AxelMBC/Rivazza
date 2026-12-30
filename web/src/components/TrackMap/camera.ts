@@ -23,6 +23,8 @@ import {
 import { affineOf, type Project } from "./projection";
 import type { View } from "./trackGeometry";
 import type { FollowState } from "./useFollowControl";
+import type { ZoomControl } from "./zoomControl";
+import { zoomAroundCentre } from "./zoomRun";
 
 export const maxZoomLevel = (
   base: Project,
@@ -49,6 +51,8 @@ type CameraDeps = {
   followWindowRef: React.RefObject<number>;
   followLimitsRef: React.RefObject<{ min: number; max: number }>;
   cameraDrivesView: () => boolean;
+  zoomFollow: (zoomIn: boolean, factor: number) => boolean;
+  zoomControl: ZoomControl;
   lapTimeOf: (frame: TelemetryFrame) => number | null;
 };
 
@@ -62,6 +66,8 @@ export const createCamera = ({
   followWindowRef,
   followLimitsRef,
   cameraDrivesView,
+  zoomFollow,
+  zoomControl,
   lapTimeOf,
 }: CameraDeps) => {
   let followAnimating = false;
@@ -76,6 +82,32 @@ export const createCamera = ({
     lastTrailFrame = null;
     followPos = null;
     camOffPx = null;
+  };
+
+  const stepZoomRun = (width: number, height: number, dt: number) => {
+    const factor = zoomControl.consume(dt);
+    if (factor === 1) return;
+    if (zoomFollow(factor > 1, 1 / factor)) {
+      const isAtTightLimit =
+        followWindowRef.current <= followLimitsRef.current.min;
+      if (isAtTightLimit || followRef.current === "exiting")
+        zoomControl.dropSteps();
+      return;
+    }
+    const zm = zoomRef.current;
+    const next = zoomAroundCentre(
+      zm,
+      factor,
+      zoomMaxRef.current,
+      width,
+      height,
+    );
+    if (next === zm) {
+      zoomControl.dropSteps();
+      return;
+    }
+    zoomRef.current = next;
+    if (factor < 1) navRef.current = null;
   };
 
   const followCamera = (
@@ -235,6 +267,7 @@ export const createCamera = ({
       : { x: frame.x, z: frame.z, lapTimeMs: lapTimeOf(frame) };
 
   return {
+    stepZoomRun,
     followCamera,
     navCamera,
     dotWorld: drawnCar,

@@ -10,16 +10,21 @@ import {
 import {
   insetToBase,
   insideRect,
+  isOverInset,
   type Inset,
   type Point,
   type Zoom,
 } from "./overviewInset";
 import type { FollowState } from "./useFollowControl";
 
+const PRIMARY_BUTTON = 0;
+const PRIMARY_BUTTON_HELD = 1;
+
 type GestureDeps = {
   clickMode: boolean;
   insetRef: React.RefObject<Inset | null>;
   mouseRef: React.RefObject<Point | null>;
+  draggingRef: React.RefObject<boolean>;
   zoomRef: React.RefObject<Zoom>;
   zoomMaxRef: React.RefObject<number>;
   navRef: React.RefObject<Point | null>;
@@ -35,6 +40,7 @@ export const attachGestures = (
     clickMode,
     insetRef,
     mouseRef,
+    draggingRef,
     zoomRef,
     zoomMaxRef,
     navRef,
@@ -81,6 +87,7 @@ export const attachGestures = (
   };
 
   const onMouseMove = (e: MouseEvent) => {
+    if (draggingRef.current) return;
     const p = { x: e.offsetX, y: e.offsetY };
     mouseRef.current = p;
     trackInsetDwell(p);
@@ -89,13 +96,67 @@ export const attachGestures = (
     mouseRef.current = null;
     cancelInsetDwell();
   };
-  const onClick = (e: MouseEvent) => navigateTo({ x: e.offsetX, y: e.offsetY });
+
+  const stopFollowing = () => {
+    if (followRef.current !== "off") setFollow("off");
+  };
+  const panBy = (dx: number, dy: number) => {
+    navRef.current = null;
+    const zm = zoomRef.current;
+    if (zm.level <= 1) return;
+    stopFollowing();
+    zoomRef.current = { level: zm.level, ox: zm.ox + dx, oy: zm.oy + dy };
+  };
+
+  let press: { start: Point; last: Point } | null = null;
+  let endedInDrag = false;
+  const endPress = () => {
+    press = null;
+    draggingRef.current = false;
+  };
+  const onMouseDown = (e: MouseEvent) => {
+    if (e.button !== PRIMARY_BUTTON) return;
+    e.preventDefault(); // no text selection while the drag crosses the page
+    endedInDrag = false;
+    const overInset = isOverInset(insetRef.current, {
+      x: e.offsetX,
+      y: e.offsetY,
+    });
+    if (overInset || zoomRef.current.level <= 1) return;
+    const p = { x: e.clientX, y: e.clientY };
+    press = { start: p, last: p };
+  };
+  // On the window, so the drag goes on outside the canvas and any release ends it.
+  const onWindowMouseMove = (e: MouseEvent) => {
+    if (!press) return;
+    if ((e.buttons & PRIMARY_BUTTON_HELD) === 0) {
+      endPress();
+      return;
+    }
+    const p = { x: e.clientX, y: e.clientY };
+    const { start, last } = press;
+    press.last = p;
+    if (!draggingRef.current) {
+      if (Math.hypot(p.x - start.x, p.y - start.y) <= TAP_SLOP_PX) return;
+      draggingRef.current = true;
+      endedInDrag = true;
+      mouseRef.current = null;
+    }
+    panBy(p.x - last.x, p.y - last.y);
+  };
+  const onWindowMouseUp = (e: MouseEvent) => {
+    if (e.button === PRIMARY_BUTTON) endPress();
+  };
+  const onClick = (e: MouseEvent) => {
+    if (!endedInDrag) navigateTo({ x: e.offsetX, y: e.offsetY });
+  };
   const onWheel = (e: WheelEvent) => {
     e.preventDefault();
     if (zoomFollow(e.deltaY < 0, ZOOM_STEP ** (e.deltaY / 100))) return;
-    const overInset =
-      insetRef.current !== null &&
-      insideRect(insetRef.current, { x: e.offsetX, y: e.offsetY });
+    const overInset = isOverInset(insetRef.current, {
+      x: e.offsetX,
+      y: e.offsetY,
+    });
     if (!overInset) navRef.current = null;
     const zm = zoomRef.current;
     const level = Math.min(
@@ -122,9 +183,6 @@ export const attachGestures = (
     const rect = canvas.getBoundingClientRect();
     return { x: t.clientX - rect.left, y: t.clientY - rect.top };
   };
-  const stopFollowing = () => {
-    if (followRef.current !== "off") setFollow("off");
-  };
   const seedTouches = (touches: TouchList) => {
     lastSingle = touches.length === 1 ? touchPoint(touches[0]) : null;
     if (touches.length === 2) {
@@ -145,8 +203,7 @@ export const attachGestures = (
     if (e.touches.length === 1) {
       tapStart = touchPoint(e.touches[0]);
       touchMoved = false;
-      insetTouch =
-        insetRef.current !== null && insideRect(insetRef.current, tapStart);
+      insetTouch = isOverInset(insetRef.current, tapStart);
     } else {
       tapStart = null;
       mouseRef.current = null;
@@ -208,15 +265,7 @@ export const attachGestures = (
         touchMoved = true;
       }
       if (!touchMoved) return;
-      navRef.current = null;
-      const zm = zoomRef.current;
-      if (zm.level <= 1) return;
-      stopFollowing();
-      zoomRef.current = {
-        level: zm.level,
-        ox: zm.ox + (p.x - prev.x),
-        oy: zm.oy + (p.y - prev.y),
-      };
+      panBy(p.x - prev.x, p.y - prev.y);
     }
   };
 
@@ -247,7 +296,12 @@ export const attachGestures = (
   canvas.addEventListener("touchmove", onTouchMove, { passive: false });
   canvas.addEventListener("touchend", onTouchEnd, { passive: false });
   canvas.addEventListener("touchcancel", onTouchEnd, { passive: false });
-  if (clickMode) canvas.addEventListener("click", onClick);
+  if (clickMode) {
+    canvas.addEventListener("click", onClick);
+    canvas.addEventListener("mousedown", onMouseDown);
+    window.addEventListener("mousemove", onWindowMouseMove);
+    window.addEventListener("mouseup", onWindowMouseUp);
+  }
 
   return () => {
     canvas.removeEventListener("mousemove", onMouseMove);
@@ -258,6 +312,9 @@ export const attachGestures = (
     canvas.removeEventListener("touchend", onTouchEnd);
     canvas.removeEventListener("touchcancel", onTouchEnd);
     canvas.removeEventListener("click", onClick);
+    canvas.removeEventListener("mousedown", onMouseDown);
+    window.removeEventListener("mousemove", onWindowMouseMove);
+    window.removeEventListener("mouseup", onWindowMouseUp);
     cancelInsetDwell();
   };
 };

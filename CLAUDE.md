@@ -213,7 +213,11 @@ per-lap history with identity colors, and layers cursor-anchored wheel zoom over
 projection. From the second wheel notch in (follow not tracking, fixed-fit modes only) an overview inset in the
 top-right corner navigates the zoomed view at constant zoom: a ~250 ms cursor rest on it glides the
 view there — one more writer of `zoomRef`, like the follow cam (`web/src/components/TrackMap/overviewInset.ts`
-holds its geometry). All canvas components (`TrackMap`, `GForceMeter`) dirty-gate their rAF
+holds its geometry). The `+`/`−` buttons never write `zoomRef` either: they set a run (`zoomControl.ts`; the
+arithmetic is the pure, tested `zoomRun.ts`) that `stepZoomRun` in `camera.ts` consumes each frame, before the dirty
+gate reads its inputs, around the view centre or, while following, through `zoomFollow`. On the live map a 250 ms
+cursor rest zooms until the cursor leaves; in click mode a click zooms one 2× step, and so does a tap in any mode.
+A mouse drag pans only in click mode, since a press would take focus from the game. All canvas components (`TrackMap`, `GForceMeter`) dirty-gate their rAF
 loops — they only repaint when what's rendered actually changed. Preserve this when editing them.
 
 **Ghost (`TrackMap/ghost.ts`, drawn by `markers.ts`).** A hollow dot where the reference lap was at the drawn car's
@@ -226,14 +230,15 @@ and for any lap that touched the pit lane.
 (`load`), which draws only the selected one, as the current line, so it gets the pedal colors. The others only count
 towards the auto-fitted view, so it holds still when the selection changes. The load effect must stay after
 the session-reset effect. With no telemetry frame there is no car, ghost or follow button, and no samples are held back
-from the end of the line.
+from the end of the line. The review reuses the `track` and `division` objects between cards of one track
+(`DayHistory/useSavedCard.ts`), because a new `session` object resets the map's zoom.
 
 **TrackMap's layout.** `index.tsx` is wiring: it owns the one rAF loop and its one dirty-gate
 expression, and every other job is a sibling module. State that must outlive the render effect
 (which re-runs when map data arrives) lives in component-level stable objects created once with
-`useState`: the line recorder (`lineRecorder.ts`: samples, stored laps, lap counter, cut cursor)
-and follow control (`useFollowControl.ts`). Everything scoped to one map is an effect-level
-`create…` factory, called once per effect with the refs it reads: `camera.ts`, `markers.ts`,
+`useState`: the line recorder (`lineRecorder.ts`: samples, stored laps, lap counter, cut cursor),
+the zoom buttons' run (`zoomControl.ts`) and follow control (`useFollowControl.ts`). Everything
+scoped to one map is an effect-level `create…` factory, called once per effect with the refs it reads: `camera.ts`, `markers.ts`,
 `layers.ts` (offscreen layer caches; the track layer strokes the traffic lanes before the ribbon),
 `hitTest.ts` and `gestures.ts`. The pieces communicate
 only through refs (`zoomRef`, `navRef`, `insetRef`, …), never through a primitive captured at

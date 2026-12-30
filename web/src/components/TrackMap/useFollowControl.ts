@@ -37,7 +37,7 @@ const createFollowControl = (
   const retargetFollow = (factor: number) => {
     const wanted = followWindowRef.current * factor;
     if (wanted > followLimitsRef.current.max) return false;
-    followWindowRef.current = wanted;
+    followWindowRef.current = Math.max(followLimitsRef.current.min, wanted);
     return true;
   };
 

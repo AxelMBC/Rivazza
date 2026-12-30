@@ -50,6 +50,8 @@ import {
 import { storedLapOf } from "./storedLap";
 import { buildTrackGeometry, type View } from "./trackGeometry";
 import { useFollowControl } from "./useFollowControl";
+import { ZoomButtons } from "./ZoomButtons";
+import { createZoomControl } from "./zoomControl";
 
 type Props = {
   session: Pick<SessionInfo, "meta" | "edges" | "lanes">;
@@ -102,6 +104,7 @@ export const TrackMap = ({
   const zoomRef = useRef<Zoom>(ZOOM_RESET);
   const navRef = useRef<Point | null>(null);
   const { followUi, dwelling, follow } = useFollowControl(telemetryRef);
+  const [zoomControl] = useState(createZoomControl);
   const { meta, edges } = session;
   const lanes = session.lanes ?? null;
   const hasFrameRef = useRef(false);
@@ -116,9 +119,12 @@ export const TrackMap = ({
     zoomRef.current = ZOOM_RESET;
     navRef.current = null;
     follow.resetFollow();
-  }, [lines, follow]);
+    zoomControl.reset();
+  }, [lines, follow, zoomControl]);
 
   useEffect(() => resetLines(), [session, resetLines]);
+
+  useEffect(() => zoomControl.reset, [zoomControl]);
 
   const clickMode = CLICK_MODE || review !== undefined;
   const reviewedLaps = review?.laps;
@@ -167,8 +173,10 @@ export const TrackMap = ({
     } = buildTrackGeometry(meta, edges, lanes, division);
 
     const insetRef: React.RefObject<Inset | null> = { current: null };
+    const draggingRef: React.RefObject<boolean> = { current: false };
     const zoomMaxRef: React.RefObject<number> = { current: ZOOM_MAX_FLOOR };
     const {
+      stepZoomRun,
       followCamera,
       navCamera,
       dotWorld,
@@ -185,6 +193,8 @@ export const TrackMap = ({
       followWindowRef,
       followLimitsRef,
       cameraDrivesView,
+      zoomFollow,
+      zoomControl,
       lapTimeOf: (frame) =>
         comparableLapTime(
           frame,
@@ -256,10 +266,13 @@ export const TrackMap = ({
       drawCurrentTail,
       drawInset,
     } = layers;
-    const { hitTestLaps, drawHoverReadout, setCursor } = createHitTest({
+    const { hitTestLaps, drawHoverReadout, syncCursor } = createHitTest({
       canvas,
       ctx,
+      clickMode,
       mouseRef,
+      draggingRef,
+      zoomRef,
       previousLapsRef,
       lapsRef,
       lapNames,
@@ -275,7 +288,7 @@ export const TrackMap = ({
       dpr: number,
     ) => {
       const hit = hitTestLaps(project);
-      setCursor(hit.nearest >= 0 ? "pointer" : "default");
+      syncCursor(hit);
       const laps = previousLapsRef.current;
       let focus = hit.nearest;
       if (focus < 0) {
@@ -347,6 +360,7 @@ export const TrackMap = ({
         hasFrameRef.current = frame !== null;
         setHasFrame(frame !== null);
       }
+      stepZoomRun(width, height, dt);
       const mouse = mouseRef.current;
       const zoom = zoomRef.current;
       const cutList = cutsRef.current;
@@ -364,6 +378,7 @@ export const TrackMap = ({
         followWindow,
         frame,
         mouse,
+        draggingRef.current,
         zoom,
         cutList,
         cutList.length,
@@ -456,6 +471,7 @@ export const TrackMap = ({
       clickMode,
       insetRef,
       mouseRef,
+      draggingRef,
       zoomRef,
       zoomMaxRef,
       navRef,
@@ -487,6 +503,7 @@ export const TrackMap = ({
     lapNames,
     clickMode,
     follow,
+    zoomControl,
     lines,
   ]);
 
@@ -505,12 +522,15 @@ export const TrackMap = ({
         {reference && <GhostKey timeMs={reference.timeMs} />}
       </div>
       <LapLegend entries={legend} />
-      <FollowButton
-        followUi={followUi}
-        dwelling={dwelling}
-        hasFrame={hasFrame}
-        follow={follow}
-      />
+      <div className="pointer-events-none absolute bottom-3 left-4 flex items-end gap-1.5">
+        <ZoomButtons clickMode={clickMode} zoomControl={zoomControl} />
+        <FollowButton
+          followUi={followUi}
+          dwelling={dwelling}
+          hasFrame={hasFrame}
+          follow={follow}
+        />
+      </div>
       <canvas ref={canvasRef} className="size-full touch-none" />
     </section>
   );

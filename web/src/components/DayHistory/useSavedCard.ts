@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 import type { LapRecord } from "../../hooks/useLapHistory";
 import type { LapRecording } from "../../hooks/useLapRecordings";
-import { rankedLaps, type DayCard } from "../../lib/dayHistory";
+import { rankedLaps, trackId, type DayCard } from "../../lib/dayHistory";
 import { formatTimeOfDay } from "../../lib/format";
 import type { LapNames } from "../../lib/lapNames";
 import {
@@ -31,13 +31,17 @@ type SavedCard =
 const reviewedCardOf = (
   card: DayCard,
   { track, traces }: SavedReview,
+  previous: ReviewedCard | null,
 ): ReviewedCard => {
+  // The map resets its view when these objects change, so cards of one track share them.
+  const sameTrack =
+    previous && trackId(previous.card) === trackId(card) ? previous : null;
   const ranked = rankedLaps(card.laps);
   const positionOf = (rank: number) => `P${rank}`;
   return {
     card,
-    track,
-    division: sessionDivision(track.sections),
+    track: sameTrack?.track ?? track,
+    division: sameTrack?.division ?? sessionDivision(track.sections),
     recordings: ranked.map(({ timeMs }, i) => ({
       lap: i + 1,
       timeMs,
@@ -65,7 +69,14 @@ export const useSavedCard = (card: DayCard): SavedCard => {
     loadCard(card).then(
       (review) => {
         if (isStale) return;
-        setSaved({ status: "ready", reviewed: reviewedCardOf(card, review) });
+        setSaved((previous) => ({
+          status: "ready",
+          reviewed: reviewedCardOf(
+            card,
+            review,
+            previous.status === "ready" ? previous.reviewed : null,
+          ),
+        }));
       },
       (error: unknown) => {
         reportStorageFailure(error);

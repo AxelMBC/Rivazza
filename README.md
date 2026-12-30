@@ -27,8 +27,10 @@ Assetto Corsa ──UDP 9996──▶ bridge (Node) ──WebSocket :3001──�
   of all days stay for good (kept in the browser)
 - Live throttle / brake bars and lateral/longitudinal G-meter
 - 2D track map with pedal-colored driving lines (green throttle, red brake,
-  yellow coast), per-lap colored history, cursor-anchored wheel zoom, and a
-  hover speed readout on any lap line
+  yellow coast), per-lap colored history, cursor-anchored wheel zoom, `+`/`−`
+  zoom buttons, and a hover speed readout on any lap line. Live, resting the
+  cursor on a zoom button zooms without a click; in the day history and the demo
+  the buttons take clicks and the mouse drags the zoomed map
 - Mock mode to develop and demo without the game running
 
 ## Requirements

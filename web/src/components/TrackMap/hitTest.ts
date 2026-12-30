@@ -7,7 +7,12 @@ import { isPitLap } from "../../lib/lapStatus";
 import { HOVER_RADIUS_SQ } from "./constants";
 import { coloredFrom, storedLapColor } from "./legend";
 import type { StoredLap } from "./lineRecorder";
-import { insideRect, type Inset, type Point } from "./overviewInset";
+import {
+  isOverInset,
+  type Inset,
+  type Point,
+  type Zoom,
+} from "./overviewInset";
 import {
   bucketColor,
   bucketKey,
@@ -27,7 +32,10 @@ const PICK_STRIDE = 3;
 type HitTestDeps = {
   canvas: HTMLCanvasElement;
   ctx: CanvasRenderingContext2D;
+  clickMode: boolean;
   mouseRef: React.RefObject<Point | null>;
+  draggingRef: React.RefObject<boolean>;
+  zoomRef: React.RefObject<Zoom>;
   previousLapsRef: React.RefObject<StoredLap[]>;
   lapsRef: React.RefObject<LapRecord[]>;
   lapNames: LapNames;
@@ -38,7 +46,10 @@ type HitTestDeps = {
 export const createHitTest = ({
   canvas,
   ctx,
+  clickMode,
   mouseRef,
+  draggingRef,
+  zoomRef,
   previousLapsRef,
   lapsRef,
   lapNames,
@@ -66,7 +77,7 @@ export const createHitTest = ({
       !m ||
       laps.length === 0 ||
       cameraDrivesView() ||
-      (insetRef.current && insideRect(insetRef.current, m))
+      isOverInset(insetRef.current, m)
     )
       return { nearest: -1, rows: [], marker: null };
     const firstColored = coloredFrom(laps);
@@ -184,11 +195,22 @@ export const createHitTest = ({
   };
 
   let lastCursor = "";
-  const setCursor = (cursor: string) => {
+  const cursorOver = ({ nearest }: HitResult) => {
+    if (draggingRef.current) return "grabbing";
+    if (nearest >= 0) return "pointer";
+    const m = mouseRef.current;
+    const canDrag =
+      clickMode &&
+      zoomRef.current.level > 1 &&
+      !(m && isOverInset(insetRef.current, m));
+    return canDrag ? "grab" : "default";
+  };
+  const syncCursor = (hit: HitResult) => {
+    const cursor = cursorOver(hit);
     if (cursor === lastCursor) return;
     lastCursor = cursor;
     canvas.style.cursor = cursor;
   };
 
-  return { hitTestLaps, drawHoverReadout, setCursor };
+  return { hitTestLaps, drawHoverReadout, syncCursor };
 };
