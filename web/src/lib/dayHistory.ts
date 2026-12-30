@@ -82,6 +82,12 @@ export const cardId = (card: DayCard): string => JSON.stringify(cardKey(card));
 export const trackId = (card: DayCard): string =>
   JSON.stringify(trackKey(card));
 
+const categoryOf = ({ car, carTraits }: DayCard): CarCategory =>
+  carCategory(car, carTraits ?? null);
+
+export const categoryId = (card: DayCard): string =>
+  JSON.stringify([...trackKey(card), categoryOf(card)]);
+
 const fastestFirst = (a: SavedLap, b: SavedLap): number =>
   a.timeMs - b.timeMs || a.finishedAt - b.finishedAt;
 
@@ -115,11 +121,9 @@ export type CategoryGroup = { category: CarCategory; cards: DayCard[] };
 
 // Sorting before the split also orders the categories: each one starts at its first card.
 const splitByCategory = (trackCards: readonly DayCard[]): CategoryGroup[] =>
-  [
-    ...groupBy([...trackCards].sort(byBestLap), ({ car, carTraits }) =>
-      carCategory(car, carTraits ?? null),
-    ),
-  ].map(([category, cards]) => ({ category, cards }));
+  [...groupBy([...trackCards].sort(byBestLap), categoryOf)].map(
+    ([category, cards]) => ({ category, cards }),
+  );
 
 export const groupByTrack = (cards: readonly DayCard[]): CategoryGroup[][] => {
   const groupLastLapAt = (group: DayCard[]) =>
@@ -128,6 +132,15 @@ export const groupByTrack = (cards: readonly DayCard[]): CategoryGroup[][] => {
     .sort((a, b) => groupLastLapAt(b) - groupLastLapAt(a))
     .map(splitByCategory);
 };
+
+export const visibleCards = (
+  categoryCards: readonly DayCard[],
+  isOpen: boolean,
+  selectedId: string,
+): DayCard[] =>
+  categoryCards.filter(
+    (card, i) => isOpen || i === 0 || cardId(card) === selectedId,
+  );
 
 export const fastestOfEachCategory = (
   tracks: readonly CategoryGroup[][],

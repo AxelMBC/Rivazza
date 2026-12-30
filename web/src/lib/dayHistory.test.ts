@@ -5,7 +5,9 @@ import { toSample } from "../hooks/useLapRecordings";
 
 import {
   addLap,
+  cardId,
   cardKey,
+  categoryId,
   emptyCard,
   fastestOfEachCategory,
   groupByTrack,
@@ -15,6 +17,7 @@ import {
   rankedLaps,
   unpackTrace,
   unusedTracks,
+  visibleCards,
   withCarTraits,
   withoutExpired,
   type DayCard,
@@ -283,6 +286,53 @@ describe("groupByTrack", () => {
         { category: "Other", cards: [other] },
       ],
     ]);
+  });
+});
+
+describe("categoryId", () => {
+  const gt3 = { ...cardWith(lapAt(0, 104_000)), carTraits: GT3 };
+
+  test("two cars of one category on one track share it", () => {
+    const bmw = { ...cardWith(lapAt(3, 105_000)), car: "bmw_z4_gt3" };
+    assert.equal(categoryId(bmw), categoryId(gt3));
+  });
+
+  test("another category, track or layout has its own", () => {
+    const others = [
+      { ...gt3, carTraits: STREET },
+      { ...gt3, track: "magione" },
+      { ...gt3, trackConfig: "short" },
+    ];
+    assert.equal(new Set([gt3, ...others].map(categoryId)).size, 4);
+  });
+});
+
+describe("visibleCards", () => {
+  const [first, second, third] = ["first", "second", "third"].map((car, i) => ({
+    ...cardWith(lapAt(i, 100_000 + i)),
+    car,
+  }));
+  const cards = [first, second, third];
+  const elsewhere = { ...first, track: "magione" };
+
+  test("an open category shows every card", () => {
+    assert.deepEqual(visibleCards(cards, true, cardId(first)), cards);
+  });
+
+  test("a closed one shows only its first when that is the selected one", () => {
+    assert.deepEqual(visibleCards(cards, false, cardId(first)), [first]);
+  });
+
+  test("a closed one keeps the selected card under its first", () => {
+    assert.deepEqual(visibleCards(cards, false, cardId(third)), [first, third]);
+  });
+
+  test("a closed one shows only its first when the selection is elsewhere", () => {
+    assert.deepEqual(visibleCards(cards, false, cardId(elsewhere)), [first]);
+  });
+
+  test("a single card is always shown", () => {
+    assert.deepEqual(visibleCards([first], false, cardId(elsewhere)), [first]);
   });
 });
 

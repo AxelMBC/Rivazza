@@ -24,7 +24,7 @@ type Props = {
 };
 
 const TARGET_CLASS =
-  "grid min-h-7 w-full cursor-pointer grid-cols-[0.75rem_minmax(0,1fr)_auto_auto] items-baseline gap-x-2 px-4 py-1 -outline-offset-2 text-left text-sm tabular-nums transition-colors duration-75 hover:bg-page/60";
+  "grid min-h-7 w-full cursor-pointer grid-cols-[0.75rem_minmax(0,1fr)_auto_auto] items-baseline gap-x-2 px-4 py-1 -outline-offset-2 text-left text-sm text-ink-secondary tabular-nums transition-colors duration-75 hover:bg-page/60";
 
 export const CarRow = ({
   card,
@@ -38,6 +38,7 @@ export const CarRow = ({
   const isSelected = selectedRank !== null;
   const [best, ...others] = rankedLaps(card.laps);
   const drivenAt = best?.finishedAt ?? lastLapAt(card);
+  const isFastest = best !== undefined && fastestLaps.has(best);
 
   return (
     <li ref={rowRef} className="relative">
@@ -51,7 +52,7 @@ export const CarRow = ({
         className={TARGET_CLASS}
       >
         <SelectedMark isShown={selectedRank === 1} />
-        <span className="break-words">
+        <span className={`break-words ${isFastest ? "text-ink" : ""}`}>
           {prettifyName(card.car)}
           {showsDriver && card.driver && (
             <span className="text-ink-muted"> · {card.driver}</span>
@@ -60,15 +61,9 @@ export const CarRow = ({
         <span className="text-xs text-ink-muted">
           {dayLabel(card.day, now) ?? formatTimeOfDay(drivenAt)}
         </span>
-        {best ? (
-          <span
-            className={`font-semibold ${fastestLaps.has(best) ? "text-best" : "text-ink"}`}
-          >
-            {formatLapTime(best.timeMs)}
-          </span>
-        ) : (
-          <span className="text-ink-secondary">No valid lap</span>
-        )}
+        <span className={isFastest ? "font-semibold text-best" : ""}>
+          {best ? formatLapTime(best.timeMs) : "No valid lap"}
+        </span>
       </button>
 
       {isSelected &&
@@ -89,9 +84,7 @@ export const CarRow = ({
               <span className="text-xs text-ink-muted">
                 {formatTimeOfDay(lap.finishedAt)}
               </span>
-              <span className="font-semibold text-ink">
-                {formatLapTime(lap.timeMs)}
-              </span>
+              <span>{formatLapTime(lap.timeMs)}</span>
             </button>
           );
         })}

@@ -192,8 +192,12 @@ except those among the combination's three fastest over all days. The rules are 
 data goes in as an optional field that old cards lack, as `carTraits` did. A card keeps the car's raw class and tags, and
 `carCategory` (`lib/carCategory.ts`) turns them and the folder name into GT3, Formula, Prototype, Race, Street or Other
 each time the list is drawn, so a change to the rule also reaches the laps already saved. `groupByTrack` splits each
-track's cards by category, and the fastest lap of each gets the best-lap accent. Nothing live reads the history, a
-storage failure is logged once and otherwise ignored, and the demo build never opens the database.
+track's cards by category, and the fastest lap of each gets the best-lap accent. Category headings appear on
+tracks with more than one card. The heading of a category with several is the button that opens and closes it; closed,
+the category shows its first card and the selected one (`visibleCards`). Which ones are open is `DayHistory` state,
+never stored: it starts with the selected card's category, and selecting a lap never changes it.
+Nothing live reads the history, a storage failure is logged once and otherwise ignored, and the demo build never opens
+the database.
 `components/DayHistory/` is the review screen that `App`'s
 `WaitingScreen` shows between sessions. It selects by click, unlike the live dashboard: no session means no game focus
 to steal, so the header badge reads "Click mode" until one starts. A saved lap's

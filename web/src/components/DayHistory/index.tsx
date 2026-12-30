@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 
 import {
   cardId,
+  categoryId,
   fastestOfEachCategory,
   groupByTrack,
   rankedLaps,
@@ -46,6 +47,17 @@ export const DayHistory = ({ cards, now }: Props) => {
 
   const selectedId = cardId(card);
 
+  const [openCategories, setOpenCategories] = useState<ReadonlySet<string>>(
+    () => new Set([categoryId(card)]),
+  );
+  const toggleCategory = (id: string) => {
+    setOpenCategories((open) => {
+      const toggled = new Set(open);
+      if (!toggled.delete(id)) toggled.add(id);
+      return toggled;
+    });
+  };
+
   const tracks = groupByTrack(cards);
   const fastestLaps = fastestOfEachCategory(tracks);
   const showsDriver = new Set(cards.map(({ driver }) => driver)).size > 1;
@@ -79,7 +91,7 @@ export const DayHistory = ({ cards, now }: Props) => {
         <h2 className={HEADING_CLASS}>Best laps</h2>
         <div
           ref={bestLapsRef}
-          className="space-y-3 rounded-lg border border-edge bg-surface py-3 lg:min-h-0 lg:overflow-y-auto"
+          className="divide-y divide-hairline rounded-lg border border-edge bg-surface lg:min-h-0 lg:overflow-y-auto"
         >
           {tracks.map((categories) => (
             <TrackGroup
@@ -89,8 +101,10 @@ export const DayHistory = ({ cards, now }: Props) => {
               fastestLaps={fastestLaps}
               showsDriver={showsDriver}
               selection={{ id: selectedId, rank }}
+              openCategories={openCategories}
               selectedRowRef={selectedRowRef}
               onSelect={select}
+              onToggleCategory={toggleCategory}
             />
           ))}
         </div>
