@@ -3,6 +3,8 @@
 A free dashboard for your second monitor. While you drive Assetto Corsa, it draws your racing line on
 a map of the track and shows where you gain or lose time against your best lap.
 
+Version 0.1.0, the first public release. Ideas and problem reports are [welcome](https://github.com/AxelMBC/Rivazza/issues).
+
 **[Try the live demo](https://rivazza-web.vercel.app)**: five recorded laps of Imola, in your browser. Nothing to install.
 
 [![The dashboard during a lap of Imola: track map with the driven lines, sector times, live delta and G-force](web/public/preview.png)](https://rivazza-web.vercel.app)
