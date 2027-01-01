@@ -12,13 +12,22 @@ needs. When the wire format changes shape, regenerate it by re-recording:
 1. Start the bridge (`npm run dev`) and load a session in the game.
 2. Run `npm run record` in a second terminal, before setting off.
 3. Drive five laps. The recorder saves `imola.json` and exits just after the fifth
-   ends. Restarting the session throws the take away and starts over; Ctrl-C before
-   the fifth lap ends saves nothing.
+   ends.
 4. Check it with `npm run dev:demo`, then commit the new `imola.json`.
 
-The four-lap Imola recording made before `npm run record` stopped by itself predates
-the session's `input` and `aids` fields. They were added to its `session` message by
-hand, from the driver's account of the settings used: a wheel, with AC's Gamer preset
-(its frames agree: ABS and TC stay enabled on an F1 car that has neither). Every other
-message is as recorded. A newer, five-lap recording carries both fields from the
-bridge, and this note no longer applies to it.
+The recording starts when the car sets off; the wait before that is left out. If a lap
+is already under way, it starts at the next one.
+
+- **Made a mistake?** Restart the session in the game: the take is thrown away and a
+  new one begins when you set off. Leaving the session also throws it away.
+- **Ctrl-C** before the fifth lap ends saves nothing. Only a full take replaces the
+  existing recording.
+- **Pauses and in-game replays** are cut out (not with `AC_SHM=0` or a remote
+  `AC_HOST`, where the bridge can't see them).
+- **Leaving from the pits**, the out lap is one of the five if the game counts it.
+  Start from the grid to avoid that.
+- **Stopped on track during the first lap?** Starting the recorder there counts the rest
+  of that lap as one of the five. Restart the session for a clean take.
+
+`--out`, `--host` and `--port` change the file and the bridge it listens to
+(`npm run record -- --out other.json`).

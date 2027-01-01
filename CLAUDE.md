@@ -18,6 +18,8 @@ Assetto Corsa ──UDP 9996──▶ bridge (Node) ──WebSocket :3001──�
 npm workspaces monorepo (`bridge`, `web`, plus the wire-contract `packages/protocol`). Run from the repo root:
 
 - `npm run dev` — starts bridge (:3001) and web app (:5173) together via concurrently
+- `start-rivazza.bat` — the non-programmer entry point the README points at: installs on first run, then runs
+  `npm run dev` with `RIVAZZA_OPEN=1`, which makes Vite open the browser once it is ready
 - `npm run dev:demo` — web app alone (:5173) replaying the committed recording; no bridge
 - `npm run build` — builds both workspaces
 - `npm run mock -w bridge` — fake AC on UDP 9996 streaming a car lapping Magione, for developing without the game. **Stop it before running the real game** (both bind 9996).

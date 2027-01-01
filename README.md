@@ -1,152 +1,125 @@
-# Assetto Corsa Live Telemetry
+# Rivazza: live telemetry for Assetto Corsa
 
-Live dashboard for Assetto Corsa (original): gauges, lap times with live delta,
-throttle / brake bars, G-meter, and a 2D track map that draws your driving lines in real time.
+A free dashboard for your second monitor. While you drive Assetto Corsa, it draws your racing line on
+a map of the track and shows where you gain or lose time against your best lap.
+
+**[Try the live demo](https://rivazza-web.vercel.app)**: five recorded laps of Imola, in your browser. Nothing to install.
+
+[![The dashboard during a lap of Imola: track map with the driven lines, sector times, live delta and G-force](web/public/preview.png)](https://rivazza-web.vercel.app)
+
+## What it shows
+
+- **Track map**: your line, green on throttle, red on the brakes, yellow when coasting. Earlier laps
+  stay on the map in their own colors, and you can zoom in or follow the car.
+- **Ghost and live delta**: where your best lap of the session was at this moment, and how far ahead or behind you are.
+- **Sectors**: which parts of the track you are winning or losing, by corner name where the track has them.
+- **Last corner**: after each braking zone, how you released the brake, and your brake point and
+  minimum speed against your best lap.
+- **Lap analysis**: speed, pedals and time gap of any lap against your best one, along the whole track.
+- **Car**: gear, speed, shift lights, pedals, steering, G-force and tyre slip.
+- **Lap history**: between sessions, review the laps of the last 24 hours. Your three fastest for each
+  car and track are kept for good.
+
+## Install it (no programming needed)
+
+You need a Windows PC with **Assetto Corsa** (the original, not Competizione, EVO or Rally). No mods or
+game settings are needed.
+
+1. Install **Node.js**, the free program Rivazza runs on: download the LTS version from
+   [nodejs.org](https://nodejs.org) and accept the default options.
+2. **[Download Rivazza](https://github.com/AxelMBC/Rivazza/archive/refs/heads/master.zip)**, right-click the
+   ZIP file and choose **Extract All**.
+3. In the extracted folder, double-click **`start-rivazza.bat`**. If Windows warns about a file from the
+   internet, choose **More info → Run anyway**. The first start takes a minute or two and needs an internet connection.
+4. The dashboard opens in your browser. Start Assetto Corsa and enter any session: it connects by itself.
+
+Keep the black window open while you drive, and close it when you finish. Next time, only step 3 is needed.
+
+While you drive, **point at things instead of clicking them**: rest the mouse on a panel, a lap or a map
+button and it responds. A click would take the focus away from the game.
+
+Everything stays on your PC: there is no account, and your laps are saved only in your browser.
+
+### If something doesn't work
+
+| What you see                                      | What to do                                                                                                                                                                       |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| "Node.js was not found"                           | Do step 1, then open `start-rivazza.bat` again.                                                                                                                                  |
+| "Waiting for Assetto Corsa"                       | Normal in the game's menus. It connects once you are in a session, on track or in the pits.                                                                                      |
+| "Connecting to telemetry bridge…" doesn't go away | Close every Rivazza window and open `start-rivazza.bat` once.                                                                                                                    |
+| The map has no track outline                      | The black window says "AC install not found" if the game is in an unusual folder. Set `AC_PATH` to it ([Configuration](#configuration)). Some mod tracks don't include map data. |
+| Windows Firewall asks about Node.js               | You can cancel. Rivazza works inside your own PC.                                                                                                                                |
+
+Still stuck? [Open an issue](https://github.com/AxelMBC/Rivazza/issues) and paste the text from the black window.
+
+## For developers
+
+Needs Node.js ≥ 20.19 (≥ 22.12 to run the tests).
+
+```sh
+git clone https://github.com/AxelMBC/Rivazza.git
+cd Rivazza
+npm install
+npm run dev        # bridge (:3001) + web app (http://localhost:5173)
+```
+
+**Without the game**, either replay the recorded session with `npm run dev:demo`, or run
+`npm run mock -w bridge` next to `npm run dev`: a fake Assetto Corsa that laps Magione. Stop the mock
+before you play, since both use UDP port 9996.
+
+### How it works
 
 ```
 Assetto Corsa ──UDP 9996──▶ bridge (Node) ──WebSocket :3001──▶ React app :5173
-                              │
-                              └── serves the track's projection metadata over HTTP
 ```
 
-- **`bridge/`** — Node + TypeScript. Speaks AC's remote telemetry UDP protocol
-  (handshake → subscribe → RTCarInfo stream), rebroadcasts frames over WebSocket at
-  60 Hz on port **3001**, and serves the current track's map projection metadata
-  over HTTP.
-- **`web/`** — React + Vite + Tailwind (TypeScript). Connects to the bridge and renders
-  the dashboard, including the canvas track map.
+- **`bridge/`** (Node, TypeScript) speaks the game's binary UDP telemetry protocol and rebroadcasts
+  it as JSON at 60 Hz. On the same Windows PC it also reads the game's shared memory (track cuts, pauses, the
+  car's heading) and its files (track outline, corner names, car data).
+- **`web/`** (React, Vite, Tailwind) draws the dashboard. The map and gauges are canvas, repainted only when something changed.
+- **`packages/protocol/`** is the message contract both sides import.
 
-## Features
+The map draws your driven lines instead of the game's `map.png`, which is stroked at constant width
+around the AI line and misrepresents the track limits.
 
-- Analog speedometer scaled to the current car's real top speed (read from the
-  game's car data), plus gear, RPM, and fuel readouts
-- Lap time log with validity detection and a live delta against the session's best lap
-- Ghost of that best lap on the track map
-- Day history between sessions: the last 24 hours' laps per car and track, with each day's three
-  fastest to review one at a time on the map, with speed, pedal and delta traces. The three fastest
-  of all days stay for good (kept in the browser). Once a track has several cars, its best laps are split
-  by car category (Formula, Prototype, GT3, Race, Street or Other), and a click on a category opens
-  it or closes it to its fastest car
-- Live throttle / brake bars and lateral/longitudinal G-meter
-- 2D track map with pedal-colored driving lines (green throttle, red brake,
-  yellow coast), per-lap colored history, cursor-anchored wheel zoom, `+`/`−`
-  zoom buttons, and a hover speed readout on any lap line. Live, resting the
-  cursor on a zoom button zooms without a click; in the day history and the demo
-  the buttons take clicks and the mouse drags the zoomed map
-- Mock mode to develop and demo without the game running
+### Configuration
 
-## Requirements
+Environment variables, read by the bridge:
 
-- **Node.js ≥ 20.19**
-- **Assetto Corsa** (the original, not Competizione) — the bridge auto-discovers
-  your Steam library; set `AC_PATH` if it's installed somewhere unusual
-- No game configuration or mods needed — AC's remote telemetry is built in
+| Variable      | Default                    | Purpose                                             |
+| ------------- | -------------------------- | --------------------------------------------------- |
+| `AC_PATH`     | auto-discovered from Steam | Game folder, for track and car data                 |
+| `AC_HOST`     | `127.0.0.1`                | Machine running the game                            |
+| `AC_PORT`     | `9996`                     | Port of the game's UDP telemetry                    |
+| `BRIDGE_PORT` | `3001`                     | WebSocket port. The web app always connects to 3001 |
+| `AC_SHM`      | on                         | `0` turns off everything read from shared memory    |
 
-## Quick start
-
-```sh
-npm install
-npm run dev        # starts bridge (:3001) + web app (:5173)
-```
-
-Open **http://localhost:5173**, then start Assetto Corsa and enter any session
-(practice, race…). The dashboard connects automatically. Exit to the menu and start
-a different track/car and it follows along.
-
-## Demo without the game
-
-```sh
-npm run mock -w bridge
-```
-
-Runs a fake Assetto Corsa on UDP 9996 that streams a car lapping Magione.
-**Stop it before playing the real game** — both bind port 9996.
-
-## Hosted demo (Vercel)
-
-The bridge (UDP + WebSocket + native shared memory) can't run on a static host, so
-the deployed demo **replays a recorded session** instead of connecting to a bridge.
-Nothing about the live path changes — demo mode is a build-time flag, off by default.
-
-**Record a session:**
-
-1. `npm run dev`, and load a session in the game.
-2. `npm run record` in a second terminal, before you set off.
-3. Drive five laps. Just after the fifth ends, the recorder saves
-   `web/public/demo/imola.json` and exits by itself.
-4. Check it with `npm run dev:demo`, then commit the file.
-
-The recording starts when the car sets off; the wait before that is left out. If a lap
-is already under way, it starts at the next one.
-
-- **Made a mistake?** Restart the session in the game: the take is thrown away and a
-  new one begins when you set off. Leaving the session also throws it away.
-- **Ctrl-C** before the fifth lap ends saves nothing. Only a full take replaces the
-  existing recording.
-- **Pauses and in-game replays** are cut out (not with `AC_SHM=0` or a remote
-  `AC_HOST`, where the bridge can't see them).
-- **Leaving from the pits**, the out lap is one of the five if the game counts it.
-  Start from the grid to avoid that.
-- **Stopped on track during the first lap?** Starting the recorder there counts the rest
-  of that lap as one of the five. Restart the session for a clean take.
-
-`--out`, `--host` and `--port` change the file and the bridge it listens to
-(`npm run record -- --out other.json`). The recorder is just another WebSocket client
-and touches nothing in the bridge. The track outline (map.ini bounds + AI-spline edges)
-travels inside the recorded `session` message, so that one file draws the track in demo
-mode.
-
-**Run the demo locally** (replays the recording, no bridge or game needed):
+To set the game folder for good on Windows, run this with your own path, then start Rivazza again:
 
 ```powershell
-# PowerShell (Windows)
-$env:VITE_DEMO_MODE=1; npm run dev -w web
+setx AC_PATH "D:\Games\assettocorsa"
 ```
 
-```sh
-# bash / zsh
-VITE_DEMO_MODE=1 npm run dev -w web
-```
-
-**Deploy to Vercel:** import the repo and set the project's **Root Directory to
-`web`** (Settings → General). Vercel then auto-detects Vite (build `npm run
-build`, output `dist`) and `web/vercel.json` sets `VITE_DEMO_MODE=1` plus the
-SPA rewrite — so any Vercel build is the demo, with no dashboard env var to
-configure and no monorepo path juggling. A normal build/dev (without the flag)
-is unchanged and connects to the live bridge as always.
-
-## Configuration (env vars for the bridge)
-
-| Variable      | Default                    | Purpose                          |
-| ------------- | -------------------------- | -------------------------------- |
-| `AC_PATH`     | auto-discovered from Steam | Game folder (for track/car data) |
-| `AC_HOST`     | `127.0.0.1`                | Machine running the game         |
-| `AC_PORT`     | `9996`                     | AC remote telemetry port         |
-| `BRIDGE_PORT` | `3001`                     | Bridge HTTP/WebSocket port       |
-
-## Development
+### Checks
 
 ```sh
-npm run dev             # bridge + web together (concurrently)
+npm test                # unit tests
 npm run lint -w web     # oxlint
-npm run build           # type-checks the bridge, type-checks + builds the web app
+npm run format:check    # prettier
+npm run build           # type-checks the bridge, type-checks and builds the web app
 ```
 
-There is no test framework; the mock server (`npm run mock -w bridge`) is the main
-way to exercise the app end-to-end. Architecture notes live in `CLAUDE.md`, and
-feature specs in `openspec/specs/` (the project is spec-driven via
-[OpenSpec](https://github.com/Fission-AI/OpenSpec)).
+[`CLAUDE.md`](CLAUDE.md) has the architecture notes, and [`openspec/specs/`](openspec/specs) describes each
+feature's behavior (the project is spec-driven with [OpenSpec](https://github.com/Fission-AI/OpenSpec)).
+Issues and pull requests are welcome.
 
-## Notes
+### Hosted demo
 
-- The track map draws your driven lines rather than the game's `map.png` — AC's
-  map images are stroked at constant width around the AI line, so they misrepresent
-  the real track limits. The `data/map.ini` projection metadata alone fixes the
-  viewport; tracks without one fall back to an auto-fit view of the driven line.
-- The map projection is `pixel = (world + OFFSET) / SCALE_FACTOR` from the track's
-  `data/map.ini`. If the dot ever appears mirrored on some track, flip the X term in
-  `web/src/components/TrackMap.tsx` (`project`).
+A static host can't run the bridge, so the [public demo](https://rivazza-web.vercel.app) replays a recorded
+session. To deploy your own on Vercel, import the repo and set **Root Directory** to `web`;
+`web/vercel.json` does the rest. To record your own laps, see
+[`web/public/demo/README.md`](web/public/demo/README.md).
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). A fan project, not affiliated with or endorsed by Kunos Simulazioni. Assetto Corsa is their trademark.
